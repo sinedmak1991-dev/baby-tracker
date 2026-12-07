@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Share, PlusSquare, MoreVertical, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -21,42 +22,26 @@ export const PWAInstallButton: React.FC = () => {
   }
 
   const handleClick = async () => {
-    if (isInstallable) {
-      await install();
-      return;
+    if (isInstallable || window.deferredPrompt) {
+      const triggered = await install();
+      if (triggered) return;
     }
     setShowGuide(true);
   };
 
-  return (
-    <>
-      <button
-        type="button"
-        onClick={handleClick}
-        aria-label="Встановити додаток на смартфон"
-        title="Встановити на головний екран"
-        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-200 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/70 dark:border-indigo-400/25 active:scale-[0.96] transition whitespace-nowrap shrink-0 cursor-pointer"
-      >
-        <span aria-hidden="true" className="text-sm leading-none">
-          📲
-        </span>
-        <span>Встановити</span>
-      </button>
-
-      {showGuide && (
+  const modalContent = showGuide
+    ? createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/65 backdrop-blur-sm"
           onClick={() => setShowGuide(false)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-guide-title"
         >
           <div
-            className="w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1e293b] border-t sm:border border-slate-200/80 dark:border-slate-700/60 px-5 pt-3 pb-safe shadow-2xl"
+            className="my-auto w-full max-w-[420px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 p-5 sm:p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-4 sm:hidden" />
-
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="pwa-guide-title"
@@ -101,7 +86,7 @@ export const PWAInstallButton: React.FC = () => {
               <div className="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 flex items-start gap-2.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 <MoreVertical className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" />
                 <span>
-                  У Chrome на Android також можна натиснути меню <strong>⋮</strong> у верхньому кутку → <strong>«Додати на головний екран»</strong>.
+                  У Chrome на Android також можна натиснути меню <strong>⋮</strong> у верхньому кутку → <strong>«Встановити додаток»</strong> або <strong>«Додати на головний екран»</strong>.
                 </span>
               </div>
             )}
@@ -114,8 +99,27 @@ export const PWAInstallButton: React.FC = () => {
               Зрозуміло
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      )
+    : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label="Встановити додаток на смартфон"
+        title="Встановити на головний екран"
+        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-200 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/70 dark:border-indigo-400/25 active:scale-[0.96] transition whitespace-nowrap shrink-0 cursor-pointer"
+      >
+        <span aria-hidden="true" className="text-sm leading-none">
+          📲
+        </span>
+        <span>Встановити</span>
+      </button>
+
+      {modalContent}
     </>
   );
 };
