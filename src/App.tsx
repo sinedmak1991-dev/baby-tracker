@@ -15,6 +15,8 @@ import { SleepCard } from './components/SleepCard';
 import { FeedingCard } from './components/FeedingCard';
 import { QuickCareCard, type InstantCareType } from './components/QuickCareCard';
 import { HistoryFeed } from './components/HistoryFeed';
+import { StatsView } from './components/StatsView';
+import { BottomNav, type AppTab } from './components/BottomNav';
 import { BottleModal } from './components/BottleModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditEventModal } from './components/EditEventModal';
@@ -27,6 +29,7 @@ export default function App() {
   const [events, setEvents] = useState<BabyEvent[]>([]);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('connecting');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [activeTab, setActiveTab] = useState<AppTab>('tracker');
 
   // Always opens in dark night theme by default; user can toggle light mode per session
   const [isDark, setIsDark] = useState<boolean>(true);
@@ -440,49 +443,63 @@ export default function App() {
       />
 
       <main className="mx-auto max-w-[480px] px-4 pt-4 pb-28 space-y-4">
-        <StatsStrip
-          todaySleepMs={todaySleepMs}
-          todaySleepCount={todaySleepCount}
-          isSleeping={activeSleep !== null}
-          lastFeed={lastFeed}
-          nowMs={nowMs}
-        />
+        {activeTab === 'tracker' ? (
+          <>
+            <StatsStrip
+              todaySleepMs={todaySleepMs}
+              todaySleepCount={todaySleepCount}
+              isSleeping={activeSleep !== null}
+              lastFeed={lastFeed}
+              nowMs={nowMs}
+            />
 
-        <SleepCard
-          activeSleep={activeSleep}
-          lastCompletedSleep={lastCompletedSleep}
-          wakeWindowMinutes={wakeWindowMinutes}
-          nowMs={nowMs}
-          isSaving={isSaving}
-          onToggleSleep={handleToggleSleep}
-        />
+            <SleepCard
+              activeSleep={activeSleep}
+              lastCompletedSleep={lastCompletedSleep}
+              wakeWindowMinutes={wakeWindowMinutes}
+              nowMs={nowMs}
+              isSaving={isSaving}
+              onToggleSleep={handleToggleSleep}
+            />
 
-        <FeedingCard
-          activeFeed={activeFeed}
-          lastBreastFeed={lastBreastFeed}
-          nowMs={nowMs}
-          isSaving={isSaving}
-          onStartBreastTimer={handleStartBreastTimer}
-          onLogBreastInstant={handleLogBreastInstant}
-          onFinishFeeding={handleFinishFeeding}
-          onOpenBottle={() => setIsBottleOpen(true)}
-        />
+            <FeedingCard
+              activeFeed={activeFeed}
+              lastBreastFeed={lastBreastFeed}
+              nowMs={nowMs}
+              isSaving={isSaving}
+              onStartBreastTimer={handleStartBreastTimer}
+              onLogBreastInstant={handleLogBreastInstant}
+              onFinishFeeding={handleFinishFeeding}
+              onOpenBottle={() => setIsBottleOpen(true)}
+            />
 
-        <QuickCareCard
-          isSaving={isSaving}
-          onLogCare={handleLogCare}
-          onSaveTemperature={handleSaveTemperature}
-          onSaveNote={handleSaveNote}
-        />
+            <QuickCareCard
+              isSaving={isSaving}
+              onLogCare={handleLogCare}
+              onSaveTemperature={handleSaveTemperature}
+              onSaveNote={handleSaveNote}
+            />
 
-        <HistoryFeed
-          events={events}
-          nowMs={nowMs}
-          syncStatus={syncStatus}
-          onEdit={(ev) => setEditingEvent(ev)}
-          onDelete={(ev) => setDeletingEvent(ev)}
-        />
+            <HistoryFeed
+              events={events}
+              nowMs={nowMs}
+              syncStatus={syncStatus}
+              onEdit={(ev) => setEditingEvent(ev)}
+              onDelete={(ev) => setDeletingEvent(ev)}
+            />
+          </>
+        ) : (
+          <StatsView events={events} nowMs={nowMs} />
+        )}
       </main>
+
+      <BottomNav
+        activeTab={activeTab}
+        onChangeTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
 
       {/* Modals */}
       <SettingsModal
@@ -519,7 +536,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none"
         >
           {toastMessage}
         </div>
