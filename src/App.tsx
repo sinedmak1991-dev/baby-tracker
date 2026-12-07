@@ -16,8 +16,6 @@ import { FeedingCard } from './components/FeedingCard';
 import { QuickCareCard, type InstantCareType } from './components/QuickCareCard';
 import { HistoryFeed } from './components/HistoryFeed';
 import { BottleModal } from './components/BottleModal';
-import { TemperatureModal } from './components/TemperatureModal';
-import { NoteModal } from './components/NoteModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditEventModal } from './components/EditEventModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
@@ -47,8 +45,6 @@ export default function App() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [isBottleOpen, setIsBottleOpen] = useState(false);
-  const [isTemperatureOpen, setIsTemperatureOpen] = useState(false);
-  const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<BabyEvent | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<BabyEvent | null>(null);
@@ -331,8 +327,8 @@ export default function App() {
     }
   };
 
-  const handleSaveTemperature = async (temperatureC?: number) => {
-    if (isSaving) return;
+  const handleSaveTemperature = async (temperatureC?: number): Promise<boolean> => {
+    if (isSaving) return false;
     setIsSaving(true);
     try {
       await addBabyEvent({
@@ -340,24 +336,25 @@ export default function App() {
         startTime: Date.now(),
         ...(typeof temperatureC === 'number' ? { temperatureC } : {}),
       });
-      setIsTemperatureOpen(false);
       setNowMs(Date.now());
       showToast(
         typeof temperatureC === 'number'
           ? `Записано: Температура ${temperatureC.toFixed(1)} °C`
           : 'Записано: Температура'
       );
+      return true;
     } catch (err) {
       console.error('Temperature write error:', err);
       setSyncStatus('error');
       showToast('Помилка збереження');
+      return false;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleSaveNote = async (noteText: string) => {
-    if (isSaving) return;
+  const handleSaveNote = async (noteText: string): Promise<boolean> => {
+    if (isSaving) return false;
     setIsSaving(true);
     try {
       await addBabyEvent({
@@ -365,13 +362,14 @@ export default function App() {
         startTime: Date.now(),
         noteText,
       });
-      setIsNoteOpen(false);
       setNowMs(Date.now());
       showToast('Нотатку збережено');
+      return true;
     } catch (err) {
       console.error('Note write error:', err);
       setSyncStatus('error');
       showToast('Помилка збереження');
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -441,7 +439,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      <main className="mx-auto max-w-[480px] px-4 pt-4 pb-16 space-y-4">
+      <main className="mx-auto max-w-[480px] px-4 pt-4 pb-28 space-y-4">
         <StatsStrip
           todaySleepMs={todaySleepMs}
           todaySleepCount={todaySleepCount}
@@ -473,8 +471,8 @@ export default function App() {
         <QuickCareCard
           isSaving={isSaving}
           onLogCare={handleLogCare}
-          onOpenTemperature={() => setIsTemperatureOpen(true)}
-          onOpenNote={() => setIsNoteOpen(true)}
+          onSaveTemperature={handleSaveTemperature}
+          onSaveNote={handleSaveNote}
         />
 
         <HistoryFeed
@@ -500,20 +498,6 @@ export default function App() {
         isSaving={isSaving}
         onClose={() => setIsBottleOpen(false)}
         onSave={handleSaveBottle}
-      />
-
-      <TemperatureModal
-        isOpen={isTemperatureOpen}
-        isSaving={isSaving}
-        onClose={() => setIsTemperatureOpen(false)}
-        onSave={handleSaveTemperature}
-      />
-
-      <NoteModal
-        isOpen={isNoteOpen}
-        isSaving={isSaving}
-        onClose={() => setIsNoteOpen(false)}
-        onSave={handleSaveNote}
       />
 
       <EditEventModal

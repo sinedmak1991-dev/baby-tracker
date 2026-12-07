@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { EventType } from '../types';
 
 export type InstantCareType = Extract<
@@ -9,8 +9,8 @@ export type InstantCareType = Extract<
 interface QuickCareCardProps {
   isSaving: boolean;
   onLogCare: (type: InstantCareType) => void;
-  onOpenTemperature: () => void;
-  onOpenNote: () => void;
+  onSaveTemperature: (temperatureC?: number) => Promise<boolean>;
+  onSaveNote: (noteText: string) => Promise<boolean>;
 }
 
 interface CareButtonItem {
@@ -18,66 +18,173 @@ interface CareButtonItem {
   emoji: string;
   title: string;
   subtitle?: string;
+  isActive?: boolean;
   onClick: () => void;
 }
+
+const TEMP_PRESETS = ['36.6', '36.8', '37.0', '37.2', '37.5', '38.0'];
 
 export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   isSaving,
   onLogCare,
-  onOpenTemperature,
-  onOpenNote,
+  onSaveTemperature,
+  onSaveNote,
 }) => {
+  const [activePanel, setActivePanel] = useState<'note' | 'temperature' | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [tempText, setTempText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const noteInputRef = useRef<HTMLInputElement | null>(null);
+  const tempInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!activePanel) return;
+
+    const focusTimer = window.setTimeout(() => {
+      if (activePanel === 'note') {
+        noteInputRef.current?.focus();
+      } else {
+        tempInputRef.current?.focus();
+      }
+      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [activePanel]);
+
+  const closePanel = () => {
+    setActivePanel(null);
+    setNoteText('');
+    setTempText('');
+    setError(null);
+  };
+
+  const togglePanel = (panel: 'note' | 'temperature') => {
+    setError(null);
+    if (activePanel === panel) {
+      closePanel();
+    } else {
+      setNoteText('');
+      setTempText('');
+      setActivePanel(panel);
+    }
+  };
+
+  const handleNoteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = noteText.trim();
+    if (!trimmed) {
+      setError('Напишіть текст нотатки');
+      noteInputRef.current?.focus();
+      return;
+    }
+    setError(null);
+    const ok = await onSaveNote(trimmed);
+    if (ok) {
+      closePanel();
+    }
+  };
+
+  const handleTempSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = tempText.trim().replace(',', '.');
+
+    if (normalized === '') {
+      setError(null);
+      const ok = await onSaveTemperature(undefined);
+      if (ok) {
+        closePanel();
+      }
+      return;
+    }
+
+    const parsed = Number(normalized);
+    if (!Number.isFinite(parsed) || parsed < 34 || parsed > 42.5) {
+      setError('Введіть число від 34.0 до 42.5 °C або залиште порожнім');
+      tempInputRef.current?.focus();
+      return;
+    }
+
+    setError(null);
+    const ok = await onSaveTemperature(Math.round(parsed * 10) / 10);
+    if (ok) {
+      closePanel();
+    }
+  };
+
   const buttons: CareButtonItem[] = [
     {
       key: 'diaper_wet',
       emoji: '🧷',
       title: 'Підгузок',
       subtitle: 'мокрий',
-      onClick: () => onLogCare('diaper_wet'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('diaper_wet');
+      },
     },
     {
       key: 'diaper_dirty',
       emoji: '💩',
       title: 'Підгузок',
       subtitle: 'брудний',
-      onClick: () => onLogCare('diaper_dirty'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('diaper_dirty');
+      },
     },
     {
       key: 'vitamin_d',
       emoji: '💧',
       title: 'Вітамін D',
-      onClick: () => onLogCare('vitamin_d'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('vitamin_d');
+      },
     },
     {
       key: 'medicine',
       emoji: '💊',
       title: 'Ліки /',
       subtitle: 'Коліки',
-      onClick: () => onLogCare('medicine'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('medicine');
+      },
     },
     {
       key: 'spit_up',
       emoji: '🤮',
       title: 'Зригування',
-      onClick: () => onLogCare('spit_up'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('spit_up');
+      },
     },
     {
       key: 'bath',
       emoji: '🛁',
       title: 'Купання',
-      onClick: () => onLogCare('bath'),
+      onClick: () => {
+        if (activePanel) closePanel();
+        onLogCare('bath');
+      },
     },
     {
       key: 'temperature',
       emoji: '🌡️',
       title: 'Температура',
-      onClick: onOpenTemperature,
+      isActive: activePanel === 'temperature',
+      onClick: () => togglePanel('temperature'),
     },
     {
       key: 'note',
       emoji: '📝',
       title: 'Нотатка',
-      onClick: onOpenNote,
+      isActive: activePanel === 'note',
+      onClick: () => togglePanel('note'),
     },
   ];
 
@@ -96,8 +203,13 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
             key={btn.key}
             type="button"
             disabled={isSaving}
+            aria-expanded={btn.isActive !== undefined ? btn.isActive : undefined}
             onClick={btn.onClick}
-            className="min-h-[78px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 active:scale-[0.96] transition disabled:opacity-60 cursor-pointer"
+            className={`min-h-[78px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1 border active:scale-[0.96] transition disabled:opacity-60 cursor-pointer ${
+              btn.isActive
+                ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 text-indigo-950 dark:text-indigo-100'
+                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
+            }`}
           >
             <span aria-hidden="true" className="text-xl leading-none">
               {btn.emoji}
@@ -113,6 +225,150 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           </button>
         ))}
       </div>
+
+      {/* Inline expandable panel for Note */}
+      {activePanel === 'note' && (
+        <div
+          ref={panelRef}
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+        >
+          <form onSubmit={handleNoteSubmit} className="space-y-3">
+            <label
+              htmlFor="inline-note-input"
+              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              📝 Нова нотатка
+            </label>
+            <input
+              ref={noteInputRef}
+              id="inline-note-input"
+              type="text"
+              autoFocus
+              enterKeyHint="done"
+              maxLength={300}
+              placeholder="Напишіть коментар..."
+              value={noteText}
+              onChange={(e) => {
+                setNoteText(e.target.value);
+                setError(null);
+              }}
+              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            {error && (
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {error}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Зберегти
+              </button>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={closePanel}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Скасувати
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Inline expandable panel for Temperature */}
+      {activePanel === 'temperature' && (
+        <div
+          ref={panelRef}
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+        >
+          <form onSubmit={handleTempSubmit} className="space-y-3">
+            <label
+              htmlFor="inline-temp-input"
+              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              🌡️ Температура (°C, можна залишити порожнім)
+            </label>
+
+            <div className="grid grid-cols-6 gap-1.5">
+              {TEMP_PRESETS.map((preset) => {
+                const isSelected = tempText.trim().replace(',', '.') === preset;
+                const isHigh = Number(preset) >= 37.5;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setTempText(preset);
+                      setError(null);
+                    }}
+                    className={`min-h-[40px] rounded-xl text-xs font-bold tabular-nums border active:scale-[0.95] transition cursor-pointer ${
+                      isSelected
+                        ? isHigh
+                          ? 'bg-rose-500 border-rose-500 text-white'
+                          : 'bg-indigo-600 dark:bg-indigo-500 border-indigo-600 dark:border-indigo-400 text-white'
+                        : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0f172a] dark:hover:bg-[#1e293b] border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative">
+              <input
+                ref={tempInputRef}
+                id="inline-temp-input"
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                enterKeyHint="done"
+                placeholder="Наприклад, 36.6"
+                value={tempText}
+                onChange={(e) => {
+                  setTempText(e.target.value);
+                  setError(null);
+                }}
+                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+              />
+              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                °C
+              </span>
+            </div>
+
+            {error && (
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {error}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 tabular-nums cursor-pointer"
+              >
+                {tempText.trim() !== ''
+                  ? `Зберегти · ${tempText.trim().replace(',', '.')}°`
+                  : 'Зберегти'}
+              </button>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={closePanel}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Скасувати
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 };
