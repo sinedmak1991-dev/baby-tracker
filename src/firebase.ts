@@ -1,0 +1,242 @@
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  collection,
+  onSnapshot,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  setDoc,
+  doc,
+  type Firestore,
+  type Timestamp,
+} from 'firebase/firestore';
+import type { BabyEvent, EventType } from './types';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyATNHzsOBnkY4FCx-3uwpiM8IoLWgLm4Js',
+  authDomain: 'baby-tracker-eabf4.firebaseapp.com',
+  projectId: 'baby-tracker-eabf4',
+  storageBucket: 'baby-tracker-eabf4.firebasestorage.app',
+  messagingSenderId: '184883878055',
+  appId: '1:184883878055:web:f7d9910ab8deea788ee382',
+};
+
+export const COLLECTION_NAME = 'family_7392_secret';
+const SETTINGS_DOC_ID = '_app_settings';
+
+const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+let db: Firestore;
+try {
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+} catch {
+  db = getFirestore(app);
+}
+
+const VALID_TYPES = new Set<EventType>([
+  'sleep',
+  'feed_left',
+  'feed_right',
+  'feed_bottle',
+  'diaper_wet',
+  'diaper_dirty',
+  'vitamin_d',
+  'medicine',
+  'spit_up',
+  'bath',
+  'temperature',
+  'note',
+]);
+
+function toMillis(val: unknown): number | null {
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    return val;
+  }
+  if (
+    val &&
+    typeof val === 'object' &&
+    'toMillis' in val &&
+    typeof (val as Timestamp).toMillis === 'function'
+  ) {
+    return (val as Timestamp).toMillis();
+  }
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return null;
+}
+
+export function subscribeToEvents(
+  onData: (events: BabyEvent[], wakeWindowMinutes?: number) => void,
+  onError: (err: Error) => void
+): () => void {
+  const colRef = collection(db, COLLECTION_NAME);
+
+  return onSnapshot(
+    colRef,
+    (snapshot) => {
+      const parsed: BabyEvent[] = [];
+      let remoteWakeWindow: number | undefined;
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+
+        // Synced app settings document inside the same family collection
+        if (docSnap.id === SETTINGS_DOC_ID || data.type === 'settings') {
+          const mins = Number(data.wakeWindowMinutes);
+          if (Number.isFinite(mins) && mins >= 15 && mins <= 360) {
+            remoteWakeWindow = Math.round(mins);
+          }
+          return;
+        }
+
+        const rawType = data.type as EventType;
+        if (!VALID_TYPES.has(rawType)) return;
+
+        const startTime =
+          toMillis(data.startTime) ??
+          toMillis(data.timestamp) ??
+          toMillis(data.createdAt);
+
+        if (startTime === null) return;
+
+        const event: BabyEvent = {
+          id: docSnap.id,
+          type: rawType,
+          startTime,
+        };
+
+        if (rawType === 'sleep') {
+          event.endTime =
+            data.endTime === null || data.endTime === undefined
+              ? null
+              : toMillis(data.endTime);
+        }
+
+        if (rawType === 'feed_left' || rawType === 'feed_right') {
+          if (data.endTime === null) {
+            event.endTime = null;
+          } else if (data.endTime !== undefined) {
+            const endMs = toMillis(data.endTime);
+            if (endMs !== null) {
+              event.endTime = endMs;
+            }
+          }
+        }
+
+        if (rawType === 'feed_bottle') {
+          const ml = Number(data.amountMl ?? data.amount ?? data.ml);
+          if (Number.isFinite(ml) && ml > 0) {
+            event.amountMl = Math.round(ml);
+          }
+        }
+
+        if (rawType === 'temperature') {
+          const rawTemp = data.temperatureC ?? data.temperature ?? data.temp;
+          if (rawTemp !== null && rawTemp !== undefined && rawTemp !== '') {
+            const temp = Number(rawTemp);
+            if (Number.isFinite(temp) && temp >= 30 && temp <= 45) {
+              event.temperatureC = Math.round(temp * 10) / 10;
+            }
+          }
+        }
+
+        if (rawType === 'note') {
+          const text = typeof data.noteText === 'string' ? data.noteText : typeof data.text === 'string' ? data.text : '';
+          event.noteText = text.trim();
+        }
+
+        parsed.push(event);
+      });
+
+      parsed.sort((a, b) => b.startTime - a.startTime);
+      onData(parsed, remoteWakeWindow);
+    },
+    (error) => {
+      onError(error);
+    }
+  );
+}
+
+export async function saveWakeWindowMinutes(minutes: number): Promise<void> {
+  const docRef = doc(db, COLLECTION_NAME, SETTINGS_DOC_ID);
+  await setDoc(
+    docRef,
+    {
+      type: 'settings',
+      wakeWindowMinutes: Math.round(minutes),
+      updatedAt: Date.now(),
+    },
+    { merge: true }
+  );
+}
+
+export async function addBabyEvent(
+  event: Omit<BabyEvent, 'id'>
+): Promise<string> {
+  const colRef = collection(db, COLLECTION_NAME);
+  const payload: Record<string, unknown> = {
+    type: event.type,
+    startTime: event.startTime,
+  };
+  if (event.type === 'sleep') {
+    payload.endTime = event.endTime ?? null;
+  }
+  if ((event.type === 'feed_left' || event.type === 'feed_right') && event.endTime !== undefined) {
+    payload.endTime = event.endTime;
+  }
+  if (event.type === 'feed_bottle' && typeof event.amountMl === 'number') {
+    payload.amountMl = event.amountMl;
+  }
+  if (event.type === 'temperature' && typeof event.temperatureC === 'number') {
+    payload.temperatureC = Math.round(event.temperatureC * 10) / 10;
+  }
+  if (event.type === 'note' && typeof event.noteText === 'string') {
+    payload.noteText = event.noteText.trim();
+  }
+  const docRef = await addDoc(colRef, payload);
+  return docRef.id;
+}
+
+export async function updateBabyEvent(
+  id: string,
+  updates: Partial<
+    Pick<BabyEvent, 'startTime' | 'endTime' | 'amountMl' | 'temperatureC' | 'noteText'>
+  >
+): Promise<void> {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  const payload: Record<string, unknown> = {};
+  if (typeof updates.startTime === 'number') {
+    payload.startTime = updates.startTime;
+  }
+  if (updates.endTime !== undefined) {
+    payload.endTime = updates.endTime;
+  }
+  if (typeof updates.amountMl === 'number') {
+    payload.amountMl = updates.amountMl;
+  }
+  if (updates.temperatureC !== undefined) {
+    payload.temperatureC =
+      typeof updates.temperatureC === 'number'
+        ? Math.round(updates.temperatureC * 10) / 10
+        : null;
+  }
+  if (typeof updates.noteText === 'string') {
+    payload.noteText = updates.noteText.trim();
+  }
+  await updateDoc(docRef, payload);
+}
+
+export async function deleteBabyEvent(id: string): Promise<void> {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await deleteDoc(docRef);
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Малятко — Трекер сну та годування",
+  "description": "Мінімалістичний мобільний трекер сну, годування та догляду за немовлям із синхронізацією в реальному часі.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
