@@ -38,6 +38,9 @@ export default function App() {
   const [hasSyncError, setHasSyncError] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activeTab, setActiveTab] = useState<AppTab>('tracker');
+  const [statsSelectedDayStart, setStatsSelectedDayStart] = useState<number>(() =>
+    getStartOfDay(Date.now())
+  );
 
   // Always opens in dark night theme by default; user can toggle light mode per session
   const [isDark, setIsDark] = useState<boolean>(true);
@@ -647,6 +650,8 @@ export default function App() {
             events={events}
             growthRecords={growthRecords}
             nowMs={nowMs}
+            selectedDayStart={statsSelectedDayStart}
+            onSelectDayStart={setStatsSelectedDayStart}
             onEdit={(ev) => setEditingEvent(ev)}
             onDelete={(ev) => setDeletingEvent(ev)}
             onAddGrowth={handleAddGrowth}
@@ -714,6 +719,7 @@ export default function App() {
       isOpen={isReportOpen}
       events={events}
       growthRecords={growthRecords}
+      selectedDayStart={statsSelectedDayStart}
       onClose={handleCloseReport}
     />
     </>

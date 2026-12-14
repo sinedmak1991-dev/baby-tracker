@@ -12,7 +12,7 @@ import {
 
 export const LAST_BACKUP_STORAGE_KEY = 'baby-tracker-last-backup-at';
 
-export type ReportPeriod = '7d' | '30d' | 'all';
+export type ReportPeriod = '1d' | '7d' | '14d' | '30d' | 'all';
 
 const WEEKDAYS_UK = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
@@ -130,16 +130,34 @@ export interface PediatricianReportData {
 export function buildPediatricianReport(
   events: BabyEvent[],
   period: ReportPeriod,
-  referenceNowMs: number
+  referenceNowMs: number,
+  focusDayStartMs?: number
 ): PediatricianReportData {
   const todayStart = getStartOfDay(referenceNowMs);
 
   let rangeStart: number;
+  let rangeEnd: number = referenceNowMs;
+  let endDayStart: number = todayStart;
   let periodLabel: string;
 
-  if (period === '7d') {
+  if (period === '1d') {
+    const targetDayStart =
+      typeof focusDayStartMs === 'number'
+        ? Math.min(getStartOfDay(focusDayStartMs), todayStart)
+        : todayStart;
+    const isTargetToday = targetDayStart >= todayStart;
+    rangeStart = targetDayStart;
+    endDayStart = targetDayStart;
+    rangeEnd = isTargetToday
+      ? referenceNowMs
+      : addDaysLocal(targetDayStart, 1) - 1;
+    periodLabel = isTargetToday ? 'За 1 день (сьогодні)' : 'За 1 день';
+  } else if (period === '7d') {
     rangeStart = addDaysLocal(todayStart, -6);
     periodLabel = 'За останні 7 днів';
+  } else if (period === '14d') {
+    rangeStart = addDaysLocal(todayStart, -13);
+    periodLabel = 'За останні 14 днів';
   } else if (period === '30d') {
     rangeStart = addDaysLocal(todayStart, -29);
     periodLabel = 'За останні 30 днів';
@@ -156,8 +174,6 @@ export function buildPediatricianReport(
     }
   }
 
-  const rangeEnd = referenceNowMs;
-
   // Include events within [rangeStart, rangeEnd] plus any sleep overlapping into rangeStart
   const filteredEvents = events
     .filter((ev) => {
@@ -169,9 +185,9 @@ export function buildPediatricianReport(
     })
     .sort((a, b) => a.startTime - b.startTime);
 
-  // Build ordered list of days from todayStart backwards down to rangeStart
+  // Build ordered list of days from endDayStart backwards down to rangeStart
   const dayStarts: number[] = [];
-  let cursor = todayStart;
+  let cursor = endDayStart;
   let safety = 0;
   while (cursor >= rangeStart && safety < 400) {
     dayStarts.push(cursor);
@@ -194,7 +210,8 @@ export function buildPediatricianReport(
       .sort((a, b) => a.startTime - b.startTime);
 
     // For 30d / all periods, skip completely empty older days to keep PDF concise
-    if (period !== '7d' && dayEvents.length === 0) {
+    // Always preserve all rows for 1d (1 row), 7d (7 rows), and 14d (14 rows)
+    if ((period === '30d' || period === 'all') && dayEvents.length === 0) {
       continue;
     }
 

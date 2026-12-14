@@ -35,6 +35,8 @@ interface StatsViewProps {
   events: BabyEvent[];
   growthRecords: GrowthRecord[];
   nowMs: number;
+  selectedDayStart?: number;
+  onSelectDayStart?: (dayStart: number) => void;
   onEdit: (event: BabyEvent) => void;
   onDelete: (event: BabyEvent) => void;
   onAddGrowth: (record: {
@@ -53,6 +55,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
   events,
   growthRecords,
   nowMs,
+  selectedDayStart: controlledDayStart,
+  onSelectDayStart,
   onEdit,
   onDelete,
   onAddGrowth,
@@ -60,7 +64,16 @@ export const StatsView: React.FC<StatsViewProps> = ({
   onNotify,
 }) => {
   const todayStart = getStartOfDay(nowMs);
-  const [selectedDayStart, setSelectedDayStart] = useState<number>(todayStart);
+  const [internalDayStart, setInternalDayStart] = useState<number>(todayStart);
+  const selectedDayStart = controlledDayStart ?? internalDayStart;
+  const setSelectedDayStart = (updater: number | ((prev: number) => number)) => {
+    const next = typeof updater === 'function' ? updater(selectedDayStart) : updater;
+    if (onSelectDayStart) {
+      onSelectDayStart(next);
+    } else {
+      setInternalDayStart(next);
+    }
+  };
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [historyScope, setHistoryScope] = useState<HistoryScope>('day');
   const [copiedJustNow, setCopiedJustNow] = useState<boolean>(false);

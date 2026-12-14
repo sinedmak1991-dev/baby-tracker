@@ -128,15 +128,21 @@
     display: none !important;
   }
 
-  .print-report-overlay {
+  .print-report-overlay,
+  .print-report-card,
+  .print-report-body {
     position: static !important;
     inset: auto !important;
     display: block !important;
     width: 100% !important;
+    max-width: none !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
     background: #ffffff !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
     backdrop-filter: none !important;

@@ -24,11 +24,14 @@ interface PediatricianReportModalProps {
   isOpen: boolean;
   events: BabyEvent[];
   growthRecords: GrowthRecord[];
+  selectedDayStart?: number;
   onClose: () => void;
 }
 
 const PERIOD_OPTIONS: { id: ReportPeriod; shortLabel: string; fullLabel: string }[] = [
+  { id: '1d', shortLabel: '1 день', fullLabel: 'За 1 день' },
   { id: '7d', shortLabel: '7 днів', fullLabel: 'За останні 7 днів' },
+  { id: '14d', shortLabel: '14 днів', fullLabel: 'За останні 14 днів' },
   { id: '30d', shortLabel: '30 днів', fullLabel: 'За останні 30 днів' },
   { id: 'all', shortLabel: 'Весь період', fullLabel: 'За весь завантажений період' },
 ];
@@ -72,6 +75,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
   isOpen,
   events,
   growthRecords,
+  selectedDayStart,
   onClose,
 }) => {
   const [period, setPeriod] = useState<ReportPeriod>('7d');
@@ -92,8 +96,8 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
 
   const report = useMemo(() => {
     if (!isOpen) return null;
-    return buildPediatricianReport(events, period, generatedAt);
-  }, [isOpen, events, period, generatedAt]);
+    return buildPediatricianReport(events, period, generatedAt, selectedDayStart);
+  }, [isOpen, events, period, generatedAt, selectedDayStart]);
 
   const growthSnapshot = useMemo(
     () => computeGrowthSnapshot(growthRecords),
@@ -134,18 +138,18 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
 
   return createPortal(
     <div
-      className="print-report-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overflow-y-auto p-2 sm:p-4"
+      className="print-report-overlay fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex items-start sm:items-center justify-center"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pediatrician-report-modal-title"
     >
       <div
-        className="mx-auto w-full max-w-[820px] space-y-3"
+        className="print-report-card w-full max-w-[820px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Screen-only toolbar (hidden in @media print) */}
-        <div className="no-print sticky top-0 z-20 rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 p-4 shadow-xl space-y-3">
+        {/* Screen-only sticky header & toolbar (hidden in @media print) */}
+        <div className="no-print shrink-0 sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-5 py-3.5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2
@@ -163,9 +167,9 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
               type="button"
               onClick={onClose}
               aria-label="Закрити"
-              className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 transition shrink-0 cursor-pointer"
+              className="min-h-[40px] min-w-[40px] p-2.5 -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-white/10 active:scale-95 transition shrink-0 cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -173,7 +177,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             <div
               role="group"
               aria-label="Період звіту"
-              className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/70 dark:border-slate-700/60 flex-1"
+              className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/70 dark:border-slate-700/60 flex-1"
             >
               {PERIOD_OPTIONS.map((opt) => {
                 const active = period === opt.id;
@@ -182,7 +186,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                     key={opt.id}
                     type="button"
                     onClick={() => setPeriod(opt.id)}
-                    className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`min-h-[40px] px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-semibold leading-tight text-center transition-all duration-150 active:scale-95 cursor-pointer ${
                       active
                         ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -197,7 +201,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             <button
               type="button"
               onClick={handlePrint}
-              className="min-h-[46px] px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shrink-0 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shrink-0 cursor-pointer"
             >
               <Printer className="w-4 h-4 shrink-0" />
               <span>Друкувати / PDF</span>
@@ -205,8 +209,10 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
           </div>
         </div>
 
+        {/* Scrollable report preview area */}
+        <div className="print-report-body flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 bg-slate-100/80 dark:bg-[#0f172a]/70">
         {/* Clean light A4 Printable Report Sheet (always light theme, even in dark mode) */}
-        <article className="print-report-sheet rounded-3xl bg-white text-slate-900 border border-slate-200 p-5 sm:p-8 shadow-2xl">
+        <article className="print-report-sheet rounded-2xl bg-white text-slate-900 border border-slate-200 p-4 sm:p-8 shadow-sm">
           {/* Document Header */}
           <header className="border-b-2 border-slate-900 pb-4 mb-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -225,8 +231,9 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                 </div>
                 <div className="mt-0.5">
                   <span className="font-semibold text-slate-800">Період:</span>{' '}
-                  {report.periodLabel} ({formatShortDateUk(report.rangeStart)} –{' '}
-                  {formatShortDateUk(report.rangeEnd)})
+                  {report.period === '1d'
+                    ? `${report.periodLabel} (${formatShortDateUk(report.rangeStart)})`
+                    : `${report.periodLabel} (${formatShortDateUk(report.rangeStart)} – ${formatShortDateUk(report.rangeEnd)})`}
                 </div>
               </div>
             </div>
@@ -287,7 +294,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 print-avoid-break">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="text-[11px] font-medium text-slate-500">
-                Середній сон / добу
+                {report.period === '1d' ? 'Сон за добу' : 'Середній сон / добу'}
               </div>
               <div className="mt-1 text-base font-bold text-slate-950 tabular-nums">
                 {report.avgSleepMsPerDay > 0
@@ -577,6 +584,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             <span className="tabular-nums">{formatDateTimeUk(generatedAt)}</span>
           </footer>
         </article>
+        </div>
       </div>
     </div>,
     document.body
