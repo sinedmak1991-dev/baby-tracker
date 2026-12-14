@@ -79,6 +79,12 @@ function getHighlightStyle(type: BabyEvent['type']): {
         badgeClass: 'bg-teal-100 text-teal-900 border-teal-200',
         badgeText: 'Аналіз',
       };
+    case 'visit':
+      return {
+        rowBg: 'bg-indigo-50/90 border-l-[3px] border-l-indigo-500',
+        badgeClass: 'bg-indigo-100 text-indigo-900 border-indigo-200',
+        badgeText: 'Візит',
+      };
     default:
       return null;
   }

@@ -244,6 +244,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
   const isMedicine = event.type === 'medicine';
   const isVitamins = event.type === 'vitamin_d';
   const isNote = event.type === 'note';
+  const isVisit = event.type === 'visit';
 
   const handleSave = () => {
     if (isSaving) return;
@@ -291,10 +292,14 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
       updates.noteText = noteValue.trim();
     }
 
-    if (isNote) {
+    if (isNote || isVisit) {
       const trimmed = noteValue.trim();
       if (!trimmed) {
-        setError('Текст нотатки не може бути порожнім');
+        setError(
+          isVisit
+            ? 'Опис візиту не може бути порожнім'
+            : 'Текст нотатки не може бути порожнім'
+        );
         return;
       }
       updates.noteText = trimmed;
@@ -322,7 +327,11 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               id="edit-event-title"
               className="text-lg font-semibold text-slate-900 dark:text-white truncate"
             >
-              {isNote ? 'Редагувати нотатку' : 'Редагувати час'}
+              {isNote
+                ? 'Редагувати нотатку'
+                : isVisit
+                  ? 'Редагувати візит'
+                  : 'Редагувати час'}
             </h3>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
               {getEventLabel(event)}
@@ -339,7 +348,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
-          {(isNote || isMedicine || isVitamins) && (
+          {(isNote || isMedicine || isVitamins || isVisit) && (
             <div>
               <label
                 htmlFor="edit-note-text"
@@ -349,7 +358,9 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                   ? 'Ліки та дозування (необов’язково)'
                   : isVitamins
                     ? 'Вітаміни та дозування (необов’язково)'
-                    : 'Текст нотатки'}
+                    : isVisit
+                      ? 'Опис візиту / підсумок'
+                      : 'Текст нотатки'}
               </label>
               <textarea
                 id="edit-note-text"
@@ -360,7 +371,9 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                     ? 'Наприклад: Еспумізан 25 кр.'
                     : isVitamins
                       ? 'Наприклад: Вітамін D3 1000 МО'
-                      : undefined
+                      : isVisit
+                        ? 'Наприклад: Педіатр: Плановий огляд 2 міс.'
+                        : undefined
                 }
                 value={noteValue}
                 onChange={(e) => {

@@ -2,12 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addBabyEvent,
   addGrowthRecord,
+  addPlannedVisit,
   deleteBabyEvent,
+  deletePlannedVisit,
   saveAppSettings,
   subscribeToEvents,
   updateBabyEvent,
+  updatePlannedVisit,
 } from './firebase';
-import type { BabyEvent, BottleUnit, GrowthRecord, SyncStatus } from './types';
+import type {
+  BabyEvent,
+  BottleUnit,
+  GrowthRecord,
+  PlannedVisit,
+  SyncStatus,
+} from './types';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { calculateTodaySleepMs, formatBottleUnit, getStartOfDay } from './utils/time';
 import { pluralizeUk } from './utils/analytics';
@@ -17,6 +26,7 @@ import {
   isValidBirthDateIso,
   saveBirthDateLocal,
 } from './utils/babyAge';
+import { downloadVisitIcs, formatVisitHistorySummary } from './utils/calendar';
 import { downloadJsonBackup, getLastBackupTimestamp } from './utils/export';
 import {
   applyThemeToDocument,
@@ -28,6 +38,7 @@ import { StatsStrip } from './components/StatsStrip';
 import { SleepCard } from './components/SleepCard';
 import { FeedingCard } from './components/FeedingCard';
 import { QuickCareCard, type InstantCareType } from './components/QuickCareCard';
+import { UpcomingVisitsCard } from './components/UpcomingVisitsCard';
 import { HistoryFeed } from './components/HistoryFeed';
 import { StatsView } from './components/StatsView';
 import { BottomNav, type AppTab } from './components/BottomNav';
@@ -37,6 +48,10 @@ import { EditEventModal } from './components/EditEventModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { PediatricianReportModal } from './components/PediatricianReportModal';
 import { LabTestModal, type LabTestPayload } from './components/LabTestModal';
+import {
+  PlannedVisitModal,
+  type PlannedVisitPayload,
+} from './components/PlannedVisitModal';
 import {
   PhotoLightboxModal,
   type PhotoLightboxData,
@@ -48,6 +63,7 @@ const DEFAULT_WAKE_WINDOW_MINUTES = 60;
 export default function App() {
   const [events, setEvents] = useState<BabyEvent[]>([]);
   const [growthRecords, setGrowthRecords] = useState<GrowthRecord[]>([]);
+  const [plannedVisits, setPlannedVisits] = useState<PlannedVisit[]>([]);
   const [hasInitialSnapshot, setHasInitialSnapshot] = useState(false);
   const [hasPendingWrites, setHasPendingWrites] = useState(false);
   const [inFlightWrites, setInFlightWrites] = useState(0);
@@ -82,6 +98,9 @@ export default function App() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isLabModalOpen, setIsLabModalOpen] = useState(false);
   const [editingLabEvent, setEditingLabEvent] = useState<BabyEvent | null>(null);
+  const [completingLabVisit, setCompletingLabVisit] = useState<PlannedVisit | null>(null);
+  const [isPlannedVisitModalOpen, setIsPlannedVisitModalOpen] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<PlannedVisit | null>(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<PhotoLightboxData | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() =>
     getLastBackupTimestamp()
@@ -160,10 +179,13 @@ export default function App() {
   // Real-time Firestore subscription on "family_7392_secret" with local persistent cache
   useEffect(() => {
     const unsubscribe = subscribeToEvents(
-      (nextEvents, meta, remoteSettings, nextGrowth) => {
+      (nextEvents, meta, remoteSettings, nextGrowth, nextPlannedVisits) => {
         setEvents(nextEvents);
         if (nextGrowth) {
           setGrowthRecords(nextGrowth);
+        }
+        if (nextPlannedVisits) {
+          setPlannedVisits(nextPlannedVisits);
         }
         setHasPendingWrites(meta.hasPendingWrites);
         setHasInitialSnapshot(true);
@@ -610,16 +632,129 @@ export default function App() {
   const handleCloseLabModal = useCallback(() => {
     setIsLabModalOpen(false);
     setEditingLabEvent(null);
+    setCompletingLabVisit(null);
+  }, []);
+  const handleClosePlannedVisitModal = useCallback(() => {
+    setIsPlannedVisitModalOpen(false);
+    setEditingVisit(null);
   }, []);
   const handleCloseLightbox = useCallback(() => setLightboxPhoto(null), []);
 
   const handleOpenNewLabTest = useCallback(() => {
     setEditingLabEvent(null);
+    setCompletingLabVisit(null);
     setIsLabModalOpen(true);
   }, []);
 
+  const handleOpenNewPlannedVisit = useCallback(() => {
+    setEditingVisit(null);
+    setIsPlannedVisitModalOpen(true);
+  }, []);
+
+  const handleEditPlannedVisit = useCallback((visit: PlannedVisit) => {
+    setEditingVisit(visit);
+    setIsPlannedVisitModalOpen(true);
+  }, []);
+
+  const handleSavePlannedVisit = useCallback(
+    (payload: PlannedVisitPayload, editingId?: string) => {
+      setIsPlannedVisitModalOpen(false);
+      setEditingVisit(null);
+
+      if (editingId) {
+        enqueueWrite(
+          updatePlannedVisit(editingId, {
+            category: payload.category,
+            title: payload.title,
+            scheduledAt: payload.scheduledAt,
+          }),
+          'Planned visit update error',
+          'Помилка оновлення плану'
+        );
+        showToast('План візиту оновлено');
+      } else {
+        enqueueWrite(
+          addPlannedVisit(payload),
+          'Planned visit write error',
+          'Помилка збереження плану'
+        );
+        showToast('Візит заплановано');
+      }
+      setNowMs(Date.now());
+    },
+    [enqueueWrite, showToast]
+  );
+
+  const handleDeletePlannedVisit = useCallback(
+    (visit: PlannedVisit) => {
+      enqueueWrite(
+        deletePlannedVisit(visit.id),
+        'Planned visit delete error',
+        'Помилка видалення плану'
+      );
+      showToast('Запланований візит видалено');
+    },
+    [enqueueWrite, showToast]
+  );
+
+  const handleExportVisitIcs = useCallback(
+    (visit: PlannedVisit) => {
+      downloadVisitIcs(visit);
+      showToast('Додано у файл календаря (.ics)');
+    },
+    [showToast]
+  );
+
+  const completeVisitDirectlyToHistory = useCallback(
+    (visit: PlannedVisit) => {
+      const now = Date.now();
+      const summary = formatVisitHistorySummary(visit);
+      enqueueWrite(
+        Promise.all([
+          updatePlannedVisit(visit.id, {
+            completed: true,
+            completedAt: now,
+          }),
+          addBabyEvent({
+            type: 'visit',
+            startTime: now,
+            noteText: summary,
+          }),
+        ]),
+        'Complete planned visit error',
+        'Помилка завершення візиту'
+      );
+      setNowMs(now);
+      showToast('Візит виконано та додано в історію');
+    },
+    [enqueueWrite, showToast]
+  );
+
+  const handleCompletePlannedVisit = useCallback(
+    (visit: PlannedVisit) => {
+      if (visit.category === 'labs') {
+        setEditingLabEvent(null);
+        setCompletingLabVisit(visit);
+        setIsLabModalOpen(true);
+        return;
+      }
+      completeVisitDirectlyToHistory(visit);
+    },
+    [completeVisitDirectlyToHistory]
+  );
+
+  const handleCompleteLabVisitWithoutResult = useCallback(
+    (visit: PlannedVisit) => {
+      setIsLabModalOpen(false);
+      setCompletingLabVisit(null);
+      completeVisitDirectlyToHistory(visit);
+    },
+    [completeVisitDirectlyToHistory]
+  );
+
   const handleEditEvent = useCallback((ev: BabyEvent) => {
     if (ev.type === 'lab_test') {
+      setCompletingLabVisit(null);
       setEditingLabEvent(ev);
       setIsLabModalOpen(true);
     } else {
@@ -640,8 +775,10 @@ export default function App() {
 
   const handleSaveLabTest = useCallback(
     (payload: LabTestPayload, editingId?: string) => {
+      const visitToComplete = !editingId ? completingLabVisit : null;
       setIsLabModalOpen(false);
       setEditingLabEvent(null);
+      setCompletingLabVisit(null);
 
       if (editingId) {
         enqueueWrite(
@@ -657,25 +794,48 @@ export default function App() {
         );
         showToast('Аналіз оновлено');
       } else {
+        const writeTask = visitToComplete
+          ? Promise.all([
+              addBabyEvent({
+                type: 'lab_test',
+                startTime: payload.startTime,
+                labTitle: payload.labTitle,
+                labStatus: payload.labStatus,
+                ...(payload.noteText ? { noteText: payload.noteText } : {}),
+                ...(payload.labPhotoDataUrl
+                  ? { labPhotoDataUrl: payload.labPhotoDataUrl }
+                  : {}),
+              }),
+              updatePlannedVisit(visitToComplete.id, {
+                completed: true,
+                completedAt: Date.now(),
+              }),
+            ])
+          : addBabyEvent({
+              type: 'lab_test',
+              startTime: payload.startTime,
+              labTitle: payload.labTitle,
+              labStatus: payload.labStatus,
+              ...(payload.noteText ? { noteText: payload.noteText } : {}),
+              ...(payload.labPhotoDataUrl
+                ? { labPhotoDataUrl: payload.labPhotoDataUrl }
+                : {}),
+            });
+
         enqueueWrite(
-          addBabyEvent({
-            type: 'lab_test',
-            startTime: payload.startTime,
-            labTitle: payload.labTitle,
-            labStatus: payload.labStatus,
-            ...(payload.noteText ? { noteText: payload.noteText } : {}),
-            ...(payload.labPhotoDataUrl
-              ? { labPhotoDataUrl: payload.labPhotoDataUrl }
-              : {}),
-          }),
+          writeTask,
           'Lab test write error',
           'Помилка збереження аналізу'
         );
-        showToast(`Збережено: ${payload.labTitle}`);
+        showToast(
+          visitToComplete
+            ? 'Візит виконано, результат збережено'
+            : `Збережено: ${payload.labTitle}`
+        );
       }
       setNowMs(Date.now());
     },
-    [enqueueWrite, showToast]
+    [completingLabVisit, enqueueWrite, showToast]
   );
 
   const handleOpenPediatricianReport = useCallback(() => {
@@ -688,13 +848,15 @@ export default function App() {
       events,
       wakeWindowMinutes,
       growthRecords,
-      birthDate
+      birthDate,
+      plannedVisits
     );
     setLastBackupAt(exportedAt);
-    const totalCount = events.length + growthRecords.length;
+    const totalCount =
+      events.length + growthRecords.length + plannedVisits.length;
     const word = pluralizeUk(totalCount, 'запис', 'записи', 'записів');
     showToast(`Бекап збережено (${totalCount} ${word})`);
-  }, [events, wakeWindowMinutes, growthRecords, birthDate, showToast]);
+  }, [events, wakeWindowMinutes, growthRecords, birthDate, plannedVisits, showToast]);
 
   // Offline-first writes never block UI controls waiting for network ACK
   const isSaving = false;
@@ -748,6 +910,17 @@ export default function App() {
               onSaveTemperature={handleSaveTemperature}
               onSaveNote={handleSaveNote}
               onOpenLabTest={handleOpenNewLabTest}
+              onOpenPlannedVisit={handleOpenNewPlannedVisit}
+            />
+
+            <UpcomingVisitsCard
+              visits={plannedVisits}
+              nowMs={nowMs}
+              onAddVisit={handleOpenNewPlannedVisit}
+              onEditVisit={handleEditPlannedVisit}
+              onDeleteVisit={handleDeletePlannedVisit}
+              onExportIcs={handleExportVisitIcs}
+              onCompleteVisit={handleCompletePlannedVisit}
             />
 
             <HistoryFeed
@@ -824,10 +997,20 @@ export default function App() {
       <LabTestModal
         isOpen={isLabModalOpen}
         editingEvent={editingLabEvent}
+        completingVisit={completingLabVisit}
         isSaving={isSaving}
         onClose={handleCloseLabModal}
         onSave={handleSaveLabTest}
+        onCompleteWithoutResult={handleCompleteLabVisitWithoutResult}
         onPreviewPhoto={setLightboxPhoto}
+      />
+
+      <PlannedVisitModal
+        isOpen={isPlannedVisitModalOpen}
+        editingVisit={editingVisit}
+        isSaving={isSaving}
+        onClose={handleClosePlannedVisitModal}
+        onSave={handleSavePlannedVisit}
       />
 
       <PhotoLightboxModal

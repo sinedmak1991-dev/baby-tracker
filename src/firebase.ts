@@ -20,7 +20,14 @@ import {
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
-import type { BabyEvent, EventType, GrowthRecord, LabTestStatus } from './types';
+import type {
+  BabyEvent,
+  EventType,
+  GrowthRecord,
+  LabTestStatus,
+  PlannedVisit,
+  PlannedVisitCategory,
+} from './types';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyATNHzsOBnkY4FCx-3uwpiM8IoLWgLm4Js',
@@ -89,6 +96,15 @@ const VALID_TYPES = new Set<EventType>([
   'temperature',
   'note',
   'lab_test',
+  'visit',
+]);
+
+const VALID_VISIT_CATEGORIES = new Set<PlannedVisitCategory>([
+  'pediatrician',
+  'vaccine',
+  'specialist',
+  'labs',
+  'other',
 ]);
 
 function toMillis(val: unknown): number | null {
@@ -125,7 +141,8 @@ export function subscribeToEvents(
     events: BabyEvent[],
     meta: SubscriptionMeta,
     remoteSettings?: RemoteAppSettings,
-    growthRecords?: GrowthRecord[]
+    growthRecords?: GrowthRecord[],
+    plannedVisits?: PlannedVisit[]
   ) => void,
   onError: (err: Error) => void
 ): () => void {
@@ -144,15 +161,20 @@ export function subscribeToEvents(
   // Separate real-time listener for all lab test records (not limited to 30 days so older tests stay accessible)
   const labTestsQuery = query(colRef, where('type', '==', 'lab_test'));
 
+  // Separate real-time listener for all planned visits & reminders
+  const plannedVisitsQuery = query(colRef, where('type', '==', 'planned_visit'));
+
   let latestRecentEvents: BabyEvent[] = [];
   let latestLabTests: BabyEvent[] = [];
   let latestGrowth: GrowthRecord[] = [];
+  let latestPlannedVisits: PlannedVisit[] = [];
   let latestSettings: RemoteAppSettings | undefined;
   let hasEventsSnapshot = false;
   let eventsPendingWrites = false;
   let labTestsPendingWrites = false;
   let settingsPendingWrites = false;
   let growthPendingWrites = false;
+  let plannedVisitsPendingWrites = false;
   let eventsFromCache = false;
 
   const parseLabTestDoc = (docId: string, data: Record<string, unknown>): BabyEvent | null => {
@@ -207,11 +229,13 @@ export function subscribeToEvents(
           eventsPendingWrites ||
           labTestsPendingWrites ||
           settingsPendingWrites ||
-          growthPendingWrites,
+          growthPendingWrites ||
+          plannedVisitsPendingWrites,
         fromCache: eventsFromCache,
       },
       latestSettings,
-      latestGrowth
+      latestGrowth,
+      latestPlannedVisits
     );
   };
 
@@ -226,7 +250,8 @@ export function subscribeToEvents(
         if (
           docSnap.id === SETTINGS_DOC_ID ||
           data.type === 'settings' ||
-          data.type === 'growth'
+          data.type === 'growth' ||
+          data.type === 'planned_visit'
         ) {
           return;
         }
@@ -297,7 +322,12 @@ export function subscribeToEvents(
           }
         }
 
-        if (rawType === 'note' || rawType === 'medicine' || rawType === 'vitamin_d') {
+        if (
+          rawType === 'note' ||
+          rawType === 'medicine' ||
+          rawType === 'vitamin_d' ||
+          rawType === 'visit'
+        ) {
           const text =
             typeof data.noteText === 'string'
               ? data.noteText
@@ -307,7 +337,7 @@ export function subscribeToEvents(
                   ? data.text
                   : '';
           const trimmed = text.trim();
-          if (trimmed || rawType === 'note') {
+          if (trimmed || rawType === 'note' || rawType === 'visit') {
             event.noteText = trimmed;
           }
         }
@@ -445,11 +475,63 @@ export function subscribeToEvents(
     }
   );
 
+  // Real-time subscription for all planned visits & reminders
+  const unsubPlannedVisits = onSnapshot(
+    plannedVisitsQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const parsed: PlannedVisit[] = [];
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        const scheduledAt =
+          toMillis(data.scheduledAt) ??
+          toMillis(data.startTime) ??
+          toMillis(data.timestamp);
+        if (scheduledAt === null) return;
+
+        const rawCategory = data.category as PlannedVisitCategory;
+        const category: PlannedVisitCategory = VALID_VISIT_CATEGORIES.has(rawCategory)
+          ? rawCategory
+          : 'other';
+
+        const title = typeof data.title === 'string' ? data.title.trim() : '';
+        const completed = data.completed === true;
+        const completedAt =
+          data.completedAt === null || data.completedAt === undefined
+            ? null
+            : toMillis(data.completedAt);
+        const createdAt = toMillis(data.createdAt) ?? scheduledAt;
+
+        parsed.push({
+          id: docSnap.id,
+          type: 'planned_visit',
+          category,
+          title,
+          scheduledAt,
+          completed,
+          completedAt,
+          createdAt,
+        });
+      });
+
+      parsed.sort((a, b) => a.scheduledAt - b.scheduledAt);
+      latestPlannedVisits = parsed;
+      plannedVisitsPendingWrites = snapshot.metadata.hasPendingWrites;
+      if (hasEventsSnapshot) {
+        emitLatest();
+      }
+    },
+    () => {
+      // Ignore secondary query errors; main events listener handles connection state
+    }
+  );
+
   return () => {
     unsubEvents();
     unsubLabTests();
     unsubGrowth();
     unsubSettings();
+    unsubPlannedVisits();
   };
 }
 
@@ -502,7 +584,8 @@ export async function addBabyEvent(
     (event.type === 'note' ||
       event.type === 'medicine' ||
       event.type === 'vitamin_d' ||
-      event.type === 'lab_test') &&
+      event.type === 'lab_test' ||
+      event.type === 'visit') &&
     typeof event.noteText === 'string' &&
     event.noteText.trim() !== ''
   ) {
@@ -520,6 +603,54 @@ export async function addBabyEvent(
   }
   const docRef = await addDoc(colRef, payload);
   return docRef.id;
+}
+
+export async function addPlannedVisit(visit: {
+  category: PlannedVisitCategory;
+  title: string;
+  scheduledAt: number;
+}): Promise<string> {
+  const colRef = collection(db, COLLECTION_NAME);
+  const payload = {
+    type: 'planned_visit' as const,
+    category: visit.category,
+    title: visit.title.trim().slice(0, 200),
+    scheduledAt: visit.scheduledAt,
+    completed: false,
+    completedAt: null,
+    createdAt: Date.now(),
+  };
+  const docRef = await addDoc(colRef, payload);
+  return docRef.id;
+}
+
+export async function updatePlannedVisit(
+  id: string,
+  updates: Partial<Pick<PlannedVisit, 'category' | 'title' | 'scheduledAt' | 'completed' | 'completedAt'>>
+): Promise<void> {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  const payload: Record<string, unknown> = {};
+  if (updates.category !== undefined) {
+    payload.category = updates.category;
+  }
+  if (typeof updates.title === 'string') {
+    payload.title = updates.title.trim().slice(0, 200);
+  }
+  if (typeof updates.scheduledAt === 'number' && Number.isFinite(updates.scheduledAt)) {
+    payload.scheduledAt = updates.scheduledAt;
+  }
+  if (typeof updates.completed === 'boolean') {
+    payload.completed = updates.completed;
+  }
+  if (updates.completedAt !== undefined) {
+    payload.completedAt = updates.completedAt;
+  }
+  await updateDoc(docRef, payload);
+}
+
+export async function deletePlannedVisit(id: string): Promise<void> {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await deleteDoc(docRef);
 }
 
 export async function updateBabyEvent(

@@ -1,5 +1,5 @@
 import { COLLECTION_NAME } from '../firebase';
-import type { BabyEvent, GrowthRecord } from '../types';
+import type { BabyEvent, GrowthRecord, PlannedVisit } from '../types';
 import { addDaysLocal, calculateDailySummary, type DailySummary } from './analytics';
 import {
   formatBottleUnit,
@@ -56,7 +56,8 @@ export function downloadJsonBackup(
   events: BabyEvent[],
   wakeWindowMinutes: number,
   growthRecords: GrowthRecord[] = [],
-  birthDate: string | null = null
+  birthDate: string | null = null,
+  plannedVisits: PlannedVisit[] = []
 ): { filename: string; exportedAt: number } {
   const exportedAt = Date.now();
   const dateSlug = formatIsoDateLocal(exportedAt);
@@ -64,6 +65,7 @@ export function downloadJsonBackup(
 
   const sortedEvents = [...events].sort((a, b) => b.startTime - a.startTime);
   const sortedGrowth = [...growthRecords].sort((a, b) => b.startTime - a.startTime);
+  const sortedPlans = [...plannedVisits].sort((a, b) => a.scheduledAt - b.scheduledAt);
 
   const payload = {
     app: 'Малятко — Трекер сну та годування',
@@ -74,6 +76,8 @@ export function downloadJsonBackup(
     wakeWindowMinutes,
     totalEvents: sortedEvents.length,
     totalGrowthRecords: sortedGrowth.length,
+    totalPlannedVisits: sortedPlans.length,
+    plannedVisits: sortedPlans,
     growthRecords: sortedGrowth,
     events: sortedEvents,
   };
@@ -299,6 +303,8 @@ export function buildPediatricianReport(
       highlightedEvents.push(ev);
     } else if (ev.type === 'note') {
       totalNoteCount += 1;
+      highlightedEvents.push(ev);
+    } else if (ev.type === 'visit') {
       highlightedEvents.push(ev);
     } else if (ev.type === 'lab_test') {
       labTests.push(ev);

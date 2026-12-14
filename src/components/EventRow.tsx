@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Bath,
+  CalendarCheck2,
   CircleDot,
   Droplet,
   Droplets,
@@ -147,6 +148,15 @@ export const EventIconBadge: React.FC<{ event: BabyEvent }> = ({ event }) => {
         </div>
       );
     }
+    case 'visit':
+      return (
+        <div
+          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"
+          aria-hidden="true"
+        >
+          <CalendarCheck2 className="w-[18px] h-[18px]" strokeWidth={1.75} />
+        </div>
+      );
     case 'note':
     default:
       return (
@@ -284,6 +294,12 @@ export const EventRow: React.FC<EventRowProps> = ({
                     <span className="font-mono">{formatClockTime(event.startTime)}</span>
                     <span aria-hidden="true">·</span>
                     <span>Нотатка</span>
+                  </>
+                ) : event.type === 'visit' ? (
+                  <>
+                    <span className="font-mono">{formatClockTime(event.startTime)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Виконаний візит</span>
                   </>
                 ) : (
                   <span className="font-mono">{formatClockTime(event.startTime)}</span>

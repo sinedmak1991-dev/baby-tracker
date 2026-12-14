@@ -11,11 +11,30 @@ export type EventType =
   | 'bath'
   | 'temperature'
   | 'note'
-  | 'lab_test';
+  | 'lab_test'
+  | 'visit';
 
 export type BottleUnit = 'ml' | 'g';
 
 export type LabTestStatus = 'normal' | 'abnormal';
+
+export type PlannedVisitCategory =
+  | 'pediatrician'
+  | 'vaccine'
+  | 'specialist'
+  | 'labs'
+  | 'other';
+
+export interface PlannedVisit {
+  id: string;
+  type: 'planned_visit';
+  category: PlannedVisitCategory;
+  title: string;
+  scheduledAt: number; // Unix timestamp in ms
+  completed: boolean;
+  completedAt?: number | null;
+  createdAt: number;
+}
 
 export interface BabyEvent {
   id: string;
@@ -26,7 +45,7 @@ export interface BabyEvent {
   amountMl?: number; // For bottle feeding (amount value)
   unit?: BottleUnit; // Optional unit ('ml' default or 'g')
   temperatureC?: number; // Optional temperature in °C
-  noteText?: string; // For free-text notes, medicine/vitamins details, or lab test key indicators/conclusion
+  noteText?: string; // For free-text notes, medicine/vitamins details, lab test conclusion, or completed visit summary
   labTitle?: string; // Lab test / examination type name
   labStatus?: LabTestStatus; // Result assessment ('normal' | 'abnormal')
   labPhotoDataUrl?: string; // Compressed JPEG data URL of lab report photo

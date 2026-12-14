@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { BabyEvent, LabTestStatus } from '../types';
+import type { BabyEvent, LabTestStatus, PlannedVisit } from '../types';
 import { parseBirthDateIso } from '../utils/babyAge';
 import { formatIsoDateLocal } from '../utils/export';
 import { triggerHaptic } from '../utils/haptics';
@@ -28,9 +28,11 @@ export interface LabTestPayload {
 interface LabTestModalProps {
   isOpen: boolean;
   editingEvent?: BabyEvent | null;
+  completingVisit?: PlannedVisit | null;
   isSaving: boolean;
   onClose: () => void;
   onSave: (payload: LabTestPayload, editingId?: string) => void;
+  onCompleteWithoutResult?: (visit: PlannedVisit) => void;
   onPreviewPhoto: (data: PhotoLightboxData) => void;
 }
 
@@ -46,9 +48,11 @@ const LAB_TYPE_PRESETS = [
 export const LabTestModal: React.FC<LabTestModalProps> = ({
   isOpen,
   editingEvent,
+  completingVisit,
   isSaving,
   onClose,
   onSave,
+  onCompleteWithoutResult,
   onPreviewPhoto,
 }) => {
   const [selectedPreset, setSelectedPreset] = useState<string>('ЗАК (кров)');
@@ -79,6 +83,19 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
       setStatus(editingEvent.labStatus === 'abnormal' ? 'abnormal' : 'normal');
       setSummary(editingEvent.noteText ?? '');
       setPhotoDataUrl(editingEvent.labPhotoDataUrl ?? null);
+    } else if (completingVisit) {
+      const visitTitle = completingVisit.title.trim();
+      const matchedPreset = LAB_TYPE_PRESETS.find(
+        (preset) =>
+          preset !== 'Інше' &&
+          visitTitle.toLowerCase() === preset.toLowerCase()
+      );
+      setSelectedPreset(matchedPreset ?? (visitTitle ? 'Інше' : 'ЗАК (кров)'));
+      setTitleInput(visitTitle || 'ЗАК (кров)');
+      setDateInput(formatIsoDateLocal(Date.now()));
+      setStatus('normal');
+      setSummary('');
+      setPhotoDataUrl(null);
     } else {
       setSelectedPreset('ЗАК (кров)');
       setTitleInput('ЗАК (кров)');
@@ -96,7 +113,7 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, editingEvent]);
+  }, [isOpen, editingEvent, completingVisit]);
 
   if (!isOpen) return null;
 
@@ -117,7 +134,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    // Reset input value so selecting the same photo again triggers onChange
     e.target.value = '';
     if (!file) return;
 
@@ -217,7 +233,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
         className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Opaque sticky header */}
         <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <TestTube2
@@ -246,7 +261,26 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
           onSubmit={handleSubmit}
           className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4"
         >
-          {/* 1. Test Type Quick Tags + Custom Title Input */}
+          {completingVisit && !isEditing && (
+            <div className="rounded-2xl theme-surface border p-3 flex flex-col gap-2">
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
+                Завершення запланованого візиту — збережіть результат нижче або просто переведіть у історію.
+              </p>
+              {onCompleteWithoutResult && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(12);
+                    onCompleteWithoutResult(completingVisit);
+                  }}
+                  className="self-start min-h-[34px] px-3 rounded-xl theme-surface-interactive border text-xs font-semibold text-emerald-700 dark:text-emerald-300 active:scale-95 transition cursor-pointer"
+                >
+                  Просто позначити виконаним
+                </button>
+              )}
+            </div>
+          )}
+
           <div>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Тип дослідження
@@ -297,7 +331,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
             />
           </div>
 
-          {/* 2. Exam Date */}
           <div>
             <label
               htmlFor="lab-test-date"
@@ -318,7 +351,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
             />
           </div>
 
-          {/* 3. Result Assessment Toggle */}
           <div>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Оцінка результату
@@ -360,7 +392,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
             </div>
           </div>
 
-          {/* 4. Key Indicators / Conclusion */}
           <div>
             <label
               htmlFor="lab-test-summary"
@@ -382,7 +413,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
             />
           </div>
 
-          {/* 5. Optional Lab Report Photo Upload */}
           <div>
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Фото бланку (необов’язково)
@@ -473,7 +503,6 @@ export const LabTestModal: React.FC<LabTestModalProps> = ({
             </p>
           )}
 
-          {/* Action buttons */}
           <div className="pt-1 grid grid-cols-2 gap-2.5">
             <button
               type="button"

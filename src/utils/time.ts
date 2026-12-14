@@ -172,6 +172,8 @@ export function getEventLabel(event: BabyEvent): string {
       return event.noteText || 'Нотатка';
     case 'lab_test':
       return event.labTitle ? `Аналіз: ${event.labTitle}` : 'Аналіз';
+    case 'visit':
+      return event.noteText || 'Візит до лікаря';
   }
 }
 

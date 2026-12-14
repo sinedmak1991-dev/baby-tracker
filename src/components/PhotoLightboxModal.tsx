@@ -43,7 +43,6 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
       aria-modal="true"
       aria-label={data.title}
     >
-      {/* Top bar */}
       <div
         className="shrink-0 px-4 py-2.5 flex items-center justify-between gap-3"
         onClick={(e) => e.stopPropagation()}
@@ -82,7 +81,6 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
         </button>
       </div>
 
-      {/* Fullscreen image area */}
       <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-6 overflow-auto">
         <img
           src={data.photoDataUrl}
@@ -92,7 +90,6 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
         />
       </div>
 
-      {/* Optional conclusion caption */}
       {data.summary && (
         <div
           className="shrink-0 px-4 pt-2 pb-1 max-w-[640px] mx-auto w-full text-center"
