@@ -144,17 +144,9 @@ export function getEventLabel(event: BabyEvent): string {
     case 'feed_left':
     case 'feed_right': {
       const sideLabel = event.type === 'feed_left' ? 'Ліва грудь' : 'Права грудь';
-      if (event.endTime === null) {
-        return `Годування: ${sideLabel} (триває)`;
-      }
-      if (typeof event.endTime === 'number') {
-        const durMs = Math.max(0, event.endTime - event.startTime);
-        return `Годування: ${sideLabel} • ${formatFeedingDurationUk(durMs)}`;
-      }
-      if (typeof event.durationSeconds === 'number' && event.durationSeconds > 0) {
-        return `Годування: ${sideLabel} • ${formatFeedingDurationUk(event.durationSeconds * 1000)}`;
-      }
-      return `Годування: ${sideLabel}`;
+      return event.endTime === null
+        ? `Годування: ${sideLabel} (триває)`
+        : `Годування: ${sideLabel}`;
     }
     case 'feed_bottle':
       return event.amountMl

@@ -5,6 +5,7 @@ import {
   formatBottleUnit,
   formatClockTime,
   formatDurationUk,
+  formatFeedingDurationUk,
   getEventLabel,
   getStartOfDay,
   pad2,
@@ -337,10 +338,15 @@ export function formatEventTimeRange(ev: BabyEvent, referenceNowMs: number): str
   }
   if (ev.type === 'feed_left' || ev.type === 'feed_right') {
     if (ev.endTime === null) {
-      return `${startStr} – триває`;
+      const dur = formatFeedingDurationUk(Math.max(0, referenceNowMs - ev.startTime));
+      return `${startStr} – триває (${dur})`;
     }
     if (typeof ev.endTime === 'number') {
-      return `${startStr}–${formatClockTime(ev.endTime)}`;
+      const dur = formatFeedingDurationUk(Math.max(0, ev.endTime - ev.startTime));
+      return `${startStr}–${formatClockTime(ev.endTime)} (${dur})`;
+    }
+    if (typeof ev.durationSeconds === 'number' && ev.durationSeconds > 0) {
+      return `${startStr} (${formatFeedingDurationUk(ev.durationSeconds * 1000)})`;
     }
   }
   return startStr;

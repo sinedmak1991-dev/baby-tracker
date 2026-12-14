@@ -23,7 +23,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Основна навігація"
-      className="fixed bottom-0 left-0 right-0 z-30 bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200/80 dark:border-white/10 shadow-[0_-6px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[0_-10px_30px_-10px_rgba(2,6,23,0.65)]"
+      className="fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-[#0f172a] border-t border-slate-200 dark:border-slate-800"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="mx-auto max-w-[480px] px-4 h-14 grid grid-cols-2 gap-2 items-center">

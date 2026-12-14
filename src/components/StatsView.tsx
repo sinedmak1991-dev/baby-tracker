@@ -235,8 +235,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
             const duration = formatFeedingDurationUk(Math.max(0, nowMs - ev.startTime));
             lines.push(`з ${formatClockTime(ev.startTime)} (${duration}) — ${label}`);
           } else {
+            const duration = formatFeedingDurationUk(
+              Math.max(0, ev.endTime! - ev.startTime)
+            );
             lines.push(
-              `${formatClockTime(ev.startTime)}–${formatClockTime(ev.endTime!)} — ${label}`
+              `${formatClockTime(ev.startTime)}–${formatClockTime(ev.endTime!)} (${duration}) — ${label}`
             );
           }
         } else {
