@@ -587,8 +587,6 @@ export default function App() {
       <div className="no-print min-h-screen theme-page pb-24 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
-        theme={theme}
-        onSelectTheme={setTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 

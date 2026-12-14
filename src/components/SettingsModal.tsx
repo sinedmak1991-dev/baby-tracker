@@ -174,10 +174,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="flex items-start justify-between gap-1.5">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold leading-tight truncate text-slate-900 dark:text-slate-100">
+                        <p className="text-xs font-bold leading-tight text-slate-900 dark:text-slate-100">
                           {option.name}
                         </p>
-                        <p className="text-[10px] leading-snug mt-0.5 text-slate-500 dark:text-slate-400 truncate">
+                        <p className="text-[10px] leading-snug mt-0.5 text-slate-500 dark:text-slate-400 break-words whitespace-normal">
                           {option.subtitle}
                         </p>
                       </div>

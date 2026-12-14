@@ -36,7 +36,7 @@ export const APP_THEMES: AppThemeOption[] = [
   {
     id: 'oled',
     name: 'OLED Нічник',
-    subtitle: 'Чорна без синього світла',
+    subtitle: 'Абсолютно чорна для ночі',
     isDark: true,
     bgColor: '#000000',
     cardColor: '#0d0d0f',
