@@ -114,11 +114,16 @@ export interface SubscriptionMeta {
   fromCache: boolean;
 }
 
+export interface RemoteAppSettings {
+  wakeWindowMinutes?: number;
+  birthDate?: string | null;
+}
+
 export function subscribeToEvents(
   onData: (
     events: BabyEvent[],
     meta: SubscriptionMeta,
-    wakeWindowMinutes?: number,
+    remoteSettings?: RemoteAppSettings,
     growthRecords?: GrowthRecord[]
   ) => void,
   onError: (err: Error) => void
@@ -137,7 +142,7 @@ export function subscribeToEvents(
 
   let latestEvents: BabyEvent[] = [];
   let latestGrowth: GrowthRecord[] = [];
-  let latestWakeWindow: number | undefined;
+  let latestSettings: RemoteAppSettings | undefined;
   let hasEventsSnapshot = false;
   let eventsPendingWrites = false;
   let settingsPendingWrites = false;
@@ -152,7 +157,7 @@ export function subscribeToEvents(
           eventsPendingWrites || settingsPendingWrites || growthPendingWrites,
         fromCache: eventsFromCache,
       },
-      latestWakeWindow,
+      latestSettings,
       latestGrowth
     );
   };
@@ -326,7 +331,7 @@ export function subscribeToEvents(
     }
   );
 
-  // Keep synced wake-window settings updated in real time (including pending-write metadata)
+  // Keep synced app settings (wake window & baby birth date) updated in real time
   const settingsRef = doc(db, COLLECTION_NAME, SETTINGS_DOC_ID);
   const unsubSettings = onSnapshot(
     settingsRef,
@@ -334,10 +339,18 @@ export function subscribeToEvents(
     (docSnap) => {
       settingsPendingWrites = docSnap.metadata.hasPendingWrites;
       if (docSnap.exists()) {
-        const mins = Number(docSnap.data().wakeWindowMinutes);
+        const data = docSnap.data();
+        const next: RemoteAppSettings = {};
+        const mins = Number(data.wakeWindowMinutes);
         if (Number.isFinite(mins) && mins >= 15 && mins <= 360) {
-          latestWakeWindow = Math.round(mins);
+          next.wakeWindowMinutes = Math.round(mins);
         }
+        if (typeof data.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.birthDate.trim())) {
+          next.birthDate = data.birthDate.trim();
+        } else if (data.birthDate === null) {
+          next.birthDate = null;
+        }
+        latestSettings = next;
       }
       if (hasEventsSnapshot) {
         emitLatest();
@@ -355,17 +368,26 @@ export function subscribeToEvents(
   };
 }
 
-export async function saveWakeWindowMinutes(minutes: number): Promise<void> {
+export async function saveAppSettings(updates: {
+  wakeWindowMinutes?: number;
+  birthDate?: string | null;
+}): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, SETTINGS_DOC_ID);
-  await setDoc(
-    docRef,
-    {
-      type: 'settings',
-      wakeWindowMinutes: Math.round(minutes),
-      updatedAt: Date.now(),
-    },
-    { merge: true }
-  );
+  const payload: Record<string, unknown> = {
+    type: 'settings',
+    updatedAt: Date.now(),
+  };
+  if (typeof updates.wakeWindowMinutes === 'number' && Number.isFinite(updates.wakeWindowMinutes)) {
+    payload.wakeWindowMinutes = Math.round(updates.wakeWindowMinutes);
+  }
+  if (updates.birthDate !== undefined) {
+    payload.birthDate = updates.birthDate ? updates.birthDate.trim() : null;
+  }
+  await setDoc(docRef, payload, { merge: true });
+}
+
+export async function saveWakeWindowMinutes(minutes: number): Promise<void> {
+  await saveAppSettings({ wakeWindowMinutes: minutes });
 }
 
 export async function addBabyEvent(

@@ -6,11 +6,13 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   syncStatus: SyncStatus;
+  babyAgeLabel?: string | null;
   onOpenSettings: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   syncStatus,
+  babyAgeLabel,
   onOpenSettings,
 }) => {
   const renderSyncIndicator = () => {
@@ -115,8 +117,21 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        <div className="mt-1 flex items-center min-h-[16px]">
+        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-h-[16px]">
           {renderSyncIndicator()}
+          {babyAgeLabel && (
+            <>
+              <span
+                aria-hidden="true"
+                className="text-[11px] text-slate-400 dark:text-slate-500 select-none"
+              >
+                ·
+              </span>
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-snug tabular-nums">
+                {babyAgeLabel}
+              </span>
+            </>
+          )}
         </div>
       </div>
     </header>

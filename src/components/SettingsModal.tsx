@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Download, FileText, Palette, X } from 'lucide-react';
+import { Baby, Check, Download, FileText, Palette, X } from 'lucide-react';
 import { pluralizeUk } from '../utils/analytics';
-import { formatDateTimeUk } from '../utils/export';
+import {
+  calculateBabyAge,
+  getWakeWindowHintForAge,
+  isValidBirthDateIso,
+} from '../utils/babyAge';
+import { formatDateTimeUk, formatIsoDateLocal } from '../utils/export';
 import { triggerHaptic } from '../utils/haptics';
 import { APP_THEMES, type AppThemeId } from '../utils/theme';
 
@@ -10,12 +15,13 @@ interface SettingsModalProps {
   isOpen: boolean;
   theme: AppThemeId;
   wakeWindowMinutes: number;
+  birthDate: string | null;
   totalEventsCount: number;
   lastBackupAt: number | null;
   isSaving: boolean;
   onClose: () => void;
   onSelectTheme: (theme: AppThemeId) => void;
-  onSave: (minutes: number) => void;
+  onSave: (minutes: number, birthDate: string | null) => void;
   onOpenPediatricianReport: () => void;
   onDownloadJsonBackup: () => void;
 }
@@ -26,6 +32,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   theme,
   wakeWindowMinutes,
+  birthDate,
   totalEventsCount,
   lastBackupAt,
   isSaving,
@@ -37,6 +44,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const [selected, setSelected] = useState<number>(wakeWindowMinutes);
   const [customValue, setCustomValue] = useState<string>('');
+  const [birthDateInput, setBirthDateInput] = useState<string>(birthDate ?? '');
+  const [birthDateError, setBirthDateError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const onCloseRef = useRef(onClose);
@@ -51,6 +60,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setSelected(wakeWindowMinutes);
       setCustomValue(String(wakeWindowMinutes));
     }
+    setBirthDateInput(birthDate ?? '');
+    setBirthDateError(null);
     setError(null);
 
     const handleKey = (e: KeyboardEvent) => {
@@ -58,21 +69,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, wakeWindowMinutes]);
+  }, [isOpen, wakeWindowMinutes, birthDate]);
 
   if (!isOpen) return null;
 
   const activeMinutes =
     customValue.trim() !== '' ? Number(customValue) : selected;
+  const maxDateIso = formatIsoDateLocal(Date.now());
+  const trimmedBirthDate = birthDateInput.trim();
+  const draftAgeInfo =
+    trimmedBirthDate && isValidBirthDateIso(trimmedBirthDate)
+      ? calculateBabyAge(trimmedBirthDate)
+      : null;
+  const draftWakeHint =
+    trimmedBirthDate && isValidBirthDateIso(trimmedBirthDate)
+      ? getWakeWindowHintForAge(trimmedBirthDate)
+      : null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (trimmedBirthDate !== '' && !isValidBirthDateIso(trimmedBirthDate)) {
+      setBirthDateError('Вкажіть коректну дату народження (не пізніше сьогодні)');
+      return;
+    }
     if (!Number.isFinite(activeMinutes) || activeMinutes < 15 || activeMinutes > 360) {
       setError('Вкажіть значення від 15 до 360 хвилин');
       return;
     }
+    setBirthDateError(null);
     setError(null);
-    onSave(Math.round(activeMinutes));
+    onSave(Math.round(activeMinutes), trimmedBirthDate || null);
   };
 
   const recordsWord = pluralizeUk(totalEventsCount, 'запис', 'записи', 'записів');
@@ -200,13 +226,87 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
-            За 10 хвилин до завершення норми вікна неспання додаток підсвітить таймер бурштиновим кольором і нагадає підготуватися до сну.
-          </p>
-
           <form onSubmit={handleSubmit}>
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2.5">
+            {/* Baby Profile Section */}
+            <div className="mb-5 pb-5 border-b border-slate-200/80 dark:border-slate-700/60">
+              <div className="flex items-center gap-1.5 mb-2.5">
+                <Baby
+                  className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Профіль малюка
+                </p>
+              </div>
+
+              <label
+                htmlFor="baby-birth-date"
+                className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5"
+              >
+                Дата народження дитини
+              </label>
+
+              <div className="flex items-center gap-2">
+                <input
+                  id="baby-birth-date"
+                  type="date"
+                  max={maxDateIso}
+                  value={birthDateInput}
+                  onChange={(e) => {
+                    setBirthDateInput(e.target.value);
+                    setBirthDateError(null);
+                  }}
+                  className="flex-1 min-w-0 min-h-[48px] rounded-2xl theme-input border px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400 tabular-nums"
+                />
+                {birthDateInput !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBirthDateInput('');
+                      setBirthDateError(null);
+                    }}
+                    aria-label="Очистити дату народження"
+                    title="Очистити дату"
+                    className="min-h-[48px] min-w-[44px] px-2.5 flex items-center justify-center rounded-2xl theme-surface-interactive border text-slate-600 dark:text-slate-300 active:scale-95 transition shrink-0 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
+                )}
+              </div>
+
+              {birthDateError && (
+                <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {birthDateError}
+                </p>
+              )}
+
+              {draftAgeInfo && draftWakeHint && (
+                <div className="mt-2.5 rounded-2xl theme-surface border px-3.5 py-2.5 text-xs space-y-1">
+                  <div className="text-slate-600 dark:text-slate-300">
+                    Вік малюка:{' '}
+                    <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                      {draftAgeInfo.shortLabel}
+                    </span>
+                  </div>
+                  <div className="text-slate-600 dark:text-slate-300 leading-snug">
+                    Орієнтовна норма неспання ({draftWakeHint.ageRangeLabel}):{' '}
+                    <span className="font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                      {draftWakeHint.rangeText}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    Це довідковий орієнтир — нижче ви можете встановити будь-яку власну норму.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Норма вікна неспання
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3">
+              За 10 хвилин до завершення норми вікна неспання додаток підсвітить таймер бурштиновим кольором і нагадає підготуватися до сну.
             </p>
 
             <div className="grid grid-cols-4 gap-2">

@@ -3,7 +3,7 @@ import {
   addBabyEvent,
   addGrowthRecord,
   deleteBabyEvent,
-  saveWakeWindowMinutes,
+  saveAppSettings,
   subscribeToEvents,
   updateBabyEvent,
 } from './firebase';
@@ -11,6 +11,12 @@ import type { BabyEvent, BottleUnit, GrowthRecord, SyncStatus } from './types';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { calculateTodaySleepMs, formatBottleUnit, getStartOfDay } from './utils/time';
 import { pluralizeUk } from './utils/analytics';
+import {
+  calculateBabyAge,
+  getSavedBirthDate,
+  isValidBirthDateIso,
+  saveBirthDateLocal,
+} from './utils/babyAge';
 import { downloadJsonBackup, getLastBackupTimestamp } from './utils/export';
 import {
   applyThemeToDocument,
@@ -61,6 +67,10 @@ export default function App() {
     }
     return DEFAULT_WAKE_WINDOW_MINUTES;
   });
+
+  const [birthDate, setBirthDate] = useState<string | null>(() =>
+    getSavedBirthDate()
+  );
 
   const [isBottleOpen, setIsBottleOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -142,7 +152,7 @@ export default function App() {
   // Real-time Firestore subscription on "family_7392_secret" with local persistent cache
   useEffect(() => {
     const unsubscribe = subscribeToEvents(
-      (nextEvents, meta, remoteWakeWindow, nextGrowth) => {
+      (nextEvents, meta, remoteSettings, nextGrowth) => {
         setEvents(nextEvents);
         if (nextGrowth) {
           setGrowthRecords(nextGrowth);
@@ -150,12 +160,24 @@ export default function App() {
         setHasPendingWrites(meta.hasPendingWrites);
         setHasInitialSnapshot(true);
         setHasSyncError(false);
-        if (typeof remoteWakeWindow === 'number') {
-          setWakeWindowMinutes(remoteWakeWindow);
+        if (typeof remoteSettings?.wakeWindowMinutes === 'number') {
+          setWakeWindowMinutes(remoteSettings.wakeWindowMinutes);
           try {
-            localStorage.setItem(WAKE_WINDOW_STORAGE_KEY, String(remoteWakeWindow));
+            localStorage.setItem(
+              WAKE_WINDOW_STORAGE_KEY,
+              String(remoteSettings.wakeWindowMinutes)
+            );
           } catch {
             // Ignore storage errors
+          }
+        }
+        if (remoteSettings?.birthDate !== undefined) {
+          if (remoteSettings.birthDate === null) {
+            setBirthDate(null);
+            saveBirthDateLocal(null);
+          } else if (isValidBirthDateIso(remoteSettings.birthDate)) {
+            setBirthDate(remoteSettings.birthDate);
+            saveBirthDateLocal(remoteSettings.birthDate);
           }
         }
       },
@@ -176,6 +198,12 @@ export default function App() {
   }, []);
 
   // Derived real-time metrics
+  const todayDayStart = getStartOfDay(nowMs);
+  const babyAgeLabel = useMemo(
+    () => calculateBabyAge(birthDate, todayDayStart)?.shortLabel ?? null,
+    [birthDate, todayDayStart]
+  );
+
   const activeSleeps = useMemo(
     () => events.filter((ev) => ev.type === 'sleep' && ev.endTime === null),
     [events]
@@ -465,16 +493,26 @@ export default function App() {
     return true;
   };
 
-  const handleSaveWakeWindow = (minutes: number) => {
+  const handleSaveSettings = (minutes: number, nextBirthDate: string | null) => {
+    const normalizedBirthDate =
+      nextBirthDate && isValidBirthDateIso(nextBirthDate) ? nextBirthDate : null;
     setWakeWindowMinutes(minutes);
+    setBirthDate(normalizedBirthDate);
     try {
       localStorage.setItem(WAKE_WINDOW_STORAGE_KEY, String(minutes));
     } catch {
       // Ignore storage errors
     }
+    saveBirthDateLocal(normalizedBirthDate);
     setIsSettingsOpen(false);
-    showToast(`Норма вікна неспання: ${minutes} хв`);
-    enqueueWrite(saveWakeWindowMinutes(minutes), 'Settings sync error');
+    showToast('Налаштування збережено');
+    enqueueWrite(
+      saveAppSettings({
+        wakeWindowMinutes: minutes,
+        birthDate: normalizedBirthDate,
+      }),
+      'Settings sync error'
+    );
   };
 
   const handleSaveEdit = (
@@ -571,13 +609,14 @@ export default function App() {
     const { exportedAt } = downloadJsonBackup(
       events,
       wakeWindowMinutes,
-      growthRecords
+      growthRecords,
+      birthDate
     );
     setLastBackupAt(exportedAt);
     const totalCount = events.length + growthRecords.length;
     const word = pluralizeUk(totalCount, 'запис', 'записи', 'записів');
     showToast(`Бекап збережено (${totalCount} ${word})`);
-  }, [events, wakeWindowMinutes, growthRecords, showToast]);
+  }, [events, wakeWindowMinutes, growthRecords, birthDate, showToast]);
 
   // Offline-first writes never block UI controls waiting for network ACK
   const isSaving = false;
@@ -587,6 +626,7 @@ export default function App() {
       <div className="no-print min-h-screen theme-page pb-24 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
+        babyAgeLabel={babyAgeLabel}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
@@ -669,11 +709,12 @@ export default function App() {
         theme={theme}
         onSelectTheme={setTheme}
         wakeWindowMinutes={wakeWindowMinutes}
+        birthDate={birthDate}
         totalEventsCount={events.length + growthRecords.length}
         lastBackupAt={lastBackupAt}
         isSaving={isSaving}
         onClose={handleCloseSettings}
-        onSave={handleSaveWakeWindow}
+        onSave={handleSaveSettings}
         onOpenPediatricianReport={handleOpenPediatricianReport}
         onDownloadJsonBackup={handleDownloadJsonBackup}
       />
@@ -715,6 +756,7 @@ export default function App() {
       isOpen={isReportOpen}
       events={events}
       growthRecords={growthRecords}
+      birthDate={birthDate}
       selectedDayStart={statsSelectedDayStart}
       onClose={handleCloseReport}
     />

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Download, FileText, Loader2, Printer, X } from 'lucide-react';
 import type { BabyEvent, GrowthRecord } from '../types';
 import { pluralizeUk } from '../utils/analytics';
+import { calculateBabyAge, formatBirthDateUk } from '../utils/babyAge';
 import {
   buildPediatricianReport,
   formatDateTimeUk,
@@ -29,6 +30,7 @@ interface PediatricianReportModalProps {
   isOpen: boolean;
   events: BabyEvent[];
   growthRecords: GrowthRecord[];
+  birthDate?: string | null;
   selectedDayStart?: number;
   onClose: () => void;
 }
@@ -80,6 +82,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
   isOpen,
   events,
   growthRecords,
+  birthDate,
   selectedDayStart,
   onClose,
 }) => {
@@ -112,6 +115,11 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
   const growthSnapshot = useMemo(
     () => computeGrowthSnapshot(growthRecords),
     [growthRecords]
+  );
+
+  const babyAgeAtReport = useMemo(
+    () => calculateBabyAge(birthDate, generatedAt),
+    [birthDate, generatedAt]
   );
 
   if (!isOpen || !report) return null;
@@ -308,11 +316,32 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
               </div>
             </div>
 
+            {/* Baby Birth Date & Age Line in Report Header */}
+            {birthDate && babyAgeAtReport && (
+              <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-800 tabular-nums">
+                <span>
+                  <span className="font-bold text-slate-900">Дата народження:</span>{' '}
+                  {formatBirthDateUk(birthDate)}
+                </span>
+                <span aria-hidden="true" className="text-slate-400">
+                  ·
+                </span>
+                <span>
+                  <span className="font-bold text-slate-900">Вік на момент звіту:</span>{' '}
+                  {babyAgeAtReport.shortLabel}
+                </span>
+              </div>
+            )}
+
             {/* Latest Anthropometry Line in Report Header */}
             {(growthSnapshot.latestWeight ||
               growthSnapshot.latestHeight ||
               growthSnapshot.latestHead) && (
-              <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-800 tabular-nums">
+              <div
+                className={`${
+                  birthDate && babyAgeAtReport ? 'mt-2 pt-2' : 'mt-3 pt-2.5'
+                } border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-800 tabular-nums`}
+              >
                 <span className="font-bold text-slate-900">Антропометрія:</span>
                 {growthSnapshot.latestWeight && (
                   <span>

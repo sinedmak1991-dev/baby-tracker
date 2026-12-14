@@ -55,7 +55,8 @@ export function saveLastBackupTimestamp(ms: number): void {
 export function downloadJsonBackup(
   events: BabyEvent[],
   wakeWindowMinutes: number,
-  growthRecords: GrowthRecord[] = []
+  growthRecords: GrowthRecord[] = [],
+  birthDate: string | null = null
 ): { filename: string; exportedAt: number } {
   const exportedAt = Date.now();
   const dateSlug = formatIsoDateLocal(exportedAt);
@@ -69,6 +70,7 @@ export function downloadJsonBackup(
     collection: COLLECTION_NAME,
     exportedAt: new Date(exportedAt).toISOString(),
     exportedAtLocal: formatDateTimeUk(exportedAt),
+    birthDate,
     wakeWindowMinutes,
     totalEvents: sortedEvents.length,
     totalGrowthRecords: sortedGrowth.length,
