@@ -43,10 +43,10 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
         className="w-full max-w-[380px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="shrink-0 sticky top-0 z-20 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
           <h3
             id="delete-confirm-title"
-            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+            className="text-lg font-semibold text-slate-900 dark:text-white"
           >
             Видалити запис?
           </h3>
@@ -54,7 +54,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Закрити"
-            className="min-h-[40px] min-w-[40px] p-2.5 -mr-1.5 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-white/10 active:scale-95 transition shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 active:scale-95 transition shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
