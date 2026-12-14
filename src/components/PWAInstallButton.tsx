@@ -39,22 +39,22 @@ export const PWAInstallButton: React.FC = () => {
           aria-labelledby="pwa-guide-title"
         >
           <div
-            className="w-full max-w-[420px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
+            className="w-full max-w-[420px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="shrink-0 sticky top-0 z-20 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+            <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
               <h3
                 id="pwa-guide-title"
                 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white min-w-0"
               >
-                <Smartphone className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <Smartphone className="w-5 h-5 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="truncate">Встановити на смартфон</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Закрити"
-                className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 active:scale-95 transition shrink-0 cursor-pointer"
+                className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -67,7 +67,7 @@ export const PWAInstallButton: React.FC = () => {
 
               <ol className="mt-4 space-y-3 text-sm text-slate-800 dark:text-slate-200">
                 <li className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl theme-nav-active border">
                     <Share className="w-4 h-4" />
                   </span>
                   <span className="leading-snug pt-0.5">
@@ -75,7 +75,7 @@ export const PWAInstallButton: React.FC = () => {
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl theme-nav-active border">
                     <PlusSquare className="w-4 h-4" strokeWidth={1.75} />
                   </span>
                   <span className="leading-snug pt-0.5">
@@ -96,7 +96,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="mt-5 w-full min-h-[50px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition cursor-pointer"
+                className="mt-5 w-full min-h-[50px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.98] transition cursor-pointer"
               >
                 Зрозуміло
               </button>
@@ -114,7 +114,7 @@ export const PWAInstallButton: React.FC = () => {
         onClick={handleClick}
         aria-label="Встановити додаток на смартфон"
         title="Встановити на головний екран"
-        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-200 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/70 dark:border-indigo-400/25 active:scale-[0.96] transition whitespace-nowrap shrink-0 cursor-pointer"
+        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold theme-nav-active border active:scale-[0.96] transition whitespace-nowrap shrink-0 cursor-pointer"
       >
         <Smartphone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>Встановити</span>

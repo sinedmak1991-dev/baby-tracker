@@ -23,7 +23,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Основна навігація"
-      className="fixed bottom-0 left-0 right-0 z-40 w-full bg-white dark:bg-[#0f172a] border-t border-slate-200 dark:border-slate-800 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 left-0 right-0 z-40 w-full theme-nav border-t pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto max-w-[480px] px-4 grid grid-cols-2 gap-2 items-center">
         <button
@@ -32,7 +32,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeTab === 'tracker' ? 'page' : undefined}
           className={`min-h-[44px] rounded-2xl px-3 flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
             activeTab === 'tracker'
-              ? 'bg-indigo-50/90 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-200/60 dark:border-white/10 shadow-xs'
+              ? 'theme-nav-active border shadow-xs'
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'
           }`}
         >
@@ -46,7 +46,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeTab === 'stats' ? 'page' : undefined}
           className={`min-h-[44px] rounded-2xl px-3 flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
             activeTab === 'stats'
-              ? 'bg-indigo-50/90 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-200/60 dark:border-white/10 shadow-xs'
+              ? 'theme-nav-active border shadow-xs'
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'
           }`}
         >

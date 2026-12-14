@@ -257,7 +257,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
   return (
     <section
       aria-label="Антропометрія та ріст"
-      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5 space-y-4"
+      className="rounded-3xl theme-card border p-4 sm:p-5 space-y-4"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -271,7 +271,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
 
       {/* Latest Measurements Grid */}
       {stats.sortedDesc.length === 0 ? (
-        <div className="rounded-2xl bg-slate-50 dark:bg-[#162032] border border-slate-200/70 dark:border-slate-700/50 p-4 text-center">
+        <div className="rounded-2xl theme-surface border p-4 text-center">
           <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
             Замірів росту та ваги ще немає
           </p>
@@ -283,7 +283,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
         <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2.5">
             {/* Weight */}
-            <div className="rounded-2xl bg-slate-50 dark:bg-[#162032] border border-slate-200/70 dark:border-slate-700/50 p-3.5">
+            <div className="rounded-2xl theme-surface border p-3.5">
               <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Вага
               </p>
@@ -313,7 +313,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
             </div>
 
             {/* Height */}
-            <div className="rounded-2xl bg-slate-50 dark:bg-[#162032] border border-slate-200/70 dark:border-slate-700/50 p-3.5">
+            <div className="rounded-2xl theme-surface border p-3.5">
               <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Зріст
               </p>
@@ -342,7 +342,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
 
           {/* Head circumference (shown cleanly when recorded) */}
           {stats.latestHead && (
-            <div className="rounded-2xl bg-slate-50 dark:bg-[#162032] border border-slate-200/70 dark:border-slate-700/50 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl theme-surface border px-3.5 py-2.5 flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   Окружність голови
@@ -416,7 +416,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                   setWeightInput(e.target.value);
                   setError(null);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                className="w-full min-h-[48px] rounded-2xl theme-input border px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
               />
             </div>
 
@@ -440,7 +440,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                   setHeightInput(e.target.value);
                   setError(null);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                className="w-full min-h-[48px] rounded-2xl theme-input border px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
               />
             </div>
           </div>
@@ -466,7 +466,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                   setHeadInput(e.target.value);
                   setError(null);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                className="w-full min-h-[48px] rounded-2xl theme-input border px-3.5 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
               />
             </div>
 
@@ -486,7 +486,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                   setDateInput(e.target.value);
                   setError(null);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-3 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                className="w-full min-h-[48px] rounded-2xl theme-input border px-3 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
               />
             </div>
           </div>
@@ -534,7 +534,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
             </span>
           </div>
 
-          <div className="rounded-2xl bg-slate-50/90 dark:bg-[#131d2e] border border-slate-200/70 dark:border-slate-700/40 px-2 py-2">
+          <div className="rounded-2xl theme-track border px-2 py-2">
             <svg
               viewBox={`0 0 ${chartPoints.width} ${chartPoints.height}`}
               className="w-full h-28 overflow-visible"
@@ -543,8 +543,8 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
             >
               <defs>
                 <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
+                  <stop offset="0%" stopColor="var(--color-emerald-500, #10b981)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--color-emerald-500, #10b981)" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
 
@@ -552,7 +552,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
               <path
                 d={chartPoints.linePath}
                 fill="none"
-                stroke="#10b981"
+                stroke="var(--color-emerald-500, #10b981)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -575,7 +575,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                       cx={pt.x}
                       cy={pt.y}
                       r={isLast ? 4 : 3}
-                      className="fill-emerald-500 dark:fill-emerald-400 stroke-white dark:stroke-[#131d2e]"
+                      className="fill-emerald-500 dark:fill-emerald-400 stroke-[var(--theme-surface-track)]"
                       strokeWidth="1.8"
                     />
                     {showValueLabel && (
@@ -613,7 +613,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
             Історія замірів ({stats.sortedDesc.length})
           </p>
 
-          <div className="rounded-2xl bg-slate-50/80 dark:bg-[#162032] border border-slate-200/70 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+          <div className="rounded-2xl theme-surface border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
             {stats.sortedDesc.map((item) => {
               const parts: string[] = [];
               if (typeof item.weightGrams === 'number') {

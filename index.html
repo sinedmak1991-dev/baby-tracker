@@ -36,7 +36,30 @@
     />
 
     <script>
-      document.documentElement.classList.add('dark');
+      (function () {
+        var themes = {
+          night: { dark: true, bg: '#0b1120' },
+          day: { dark: false, bg: '#f8fafc' },
+          oled: { dark: true, bg: '#000000' },
+          latte: { dark: false, bg: '#faf6f0' },
+          lavender: { dark: true, bg: '#151126' }
+        };
+        var saved = 'night';
+        try {
+          var raw = localStorage.getItem('baby-tracker-theme');
+          if (raw && themes[raw]) saved = raw;
+        } catch (e) {}
+        var cfg = themes[saved];
+        var root = document.documentElement;
+        root.dataset.theme = saved;
+        if (cfg.dark) {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', cfg.bg);
+      })();
       window.deferredPrompt = null;
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
@@ -48,7 +71,7 @@
       });
     </script>
   </head>
-  <body class="bg-[#f4f6fa] text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 antialiased selection:bg-indigo-500/30">
+  <body class="theme-page antialiased selection:bg-indigo-500/30">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

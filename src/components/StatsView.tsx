@@ -297,7 +297,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {/* Date Navigator */}
       <section
         aria-label="Вибір дати"
-        className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-2"
+        className="rounded-3xl theme-card border p-2"
       >
         <div className="flex items-center justify-between gap-2">
           <button
@@ -360,7 +360,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           {/* Card 1: Total Sleep */}
-          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
+          <div className="rounded-2xl theme-card border p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Загальний сон
             </p>
@@ -375,7 +375,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 2: Average Wake Window */}
-          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
+          <div className="rounded-2xl theme-card border p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Середнє неспання
             </p>
@@ -390,7 +390,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 3: Feedings */}
-          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
+          <div className="rounded-2xl theme-card border p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Годування
             </p>
@@ -409,7 +409,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 4: Diapers */}
-          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
+          <div className="rounded-2xl theme-card border p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Підгузки
             </p>
@@ -447,7 +447,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {/* 7-Day Sleep Bar Chart */}
       <section
         aria-label="Графік сну за 7 днів"
-        className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
+        className="rounded-3xl theme-card border p-4 sm:p-5"
       >
         <div className="flex items-baseline justify-between gap-2 mb-4">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -596,10 +596,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
             triggerHaptic(15);
             setIsHistoryOpen((prev) => !prev);
           }}
-          className="w-full min-h-[56px] rounded-2xl px-4 bg-gradient-to-b from-white to-slate-50/90 hover:from-slate-50 hover:to-slate-100/80 dark:from-slate-800/95 dark:to-[#131d2f] dark:hover:from-slate-800 dark:hover:to-[#1b273d] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-95 cursor-pointer"
+          className="w-full min-h-[56px] rounded-2xl px-4 theme-card border flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-            <ClipboardList className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <ClipboardList className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>
               Історія за обраний день ({dayEventsCount} {dayEventsWord})
             </span>
@@ -617,7 +617,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <div
               role="tablist"
               aria-label="Період історії"
-              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#131d2f] border border-transparent dark:border-white/5"
+              className="grid grid-cols-2 gap-1 p-1 rounded-2xl theme-track border"
             >
               <button
                 type="button"
@@ -629,7 +629,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 }}
                 className={`min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                   historyScope === 'day'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs dark:border-t dark:border-white/10'
+                    ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs border border-[var(--theme-border)]'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -645,7 +645,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 }}
                 className={`min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                   historyScope === 'all30'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs dark:border-t dark:border-white/10'
+                    ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs border border-[var(--theme-border)]'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -660,7 +660,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 triggerHaptic(15);
                 handleCopyDoctorReport();
               }}
-              className="w-full min-h-[48px] rounded-2xl px-4 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/80 dark:border-indigo-400/30 dark:border-t-indigo-300/30 text-indigo-800 dark:text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full min-h-[48px] rounded-2xl px-4 theme-nav-active border text-xs font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 cursor-pointer"
             >
               {copiedJustNow ? (
                 <>
@@ -678,13 +678,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {/* Mode 1: Selected Day Chronological Feed */}
             {historyScope === 'day' ? (
               selectedDayEvents.length === 0 ? (
-                <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm p-6 text-center">
+                <div className="rounded-3xl theme-card border p-6 text-center">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                     За {selectedDayTitle.toLowerCase()} записів немає
                   </p>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                <div className="rounded-3xl theme-card border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
                   {selectedDayEvents.map((ev) => (
                     <EventRow
                       key={ev.id}
@@ -697,7 +697,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 </div>
               )
             ) : all30DayGroups.length === 0 ? (
-              <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm p-6 text-center">
+              <div className="rounded-3xl theme-card border p-6 text-center">
                 <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                   За останні 30 днів записів ще немає
                 </p>
@@ -716,7 +716,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         {pluralizeUk(group.items.length, 'запис', 'записи', 'записів')}
                       </span>
                     </div>
-                    <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                    <div className="rounded-3xl theme-card border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
                       {group.items.map((ev) => (
                         <EventRow
                           key={ev.id}

@@ -79,7 +79,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
   };
 
   return (
-    <div className="rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-700/60 p-3.5 space-y-3">
+    <div className="rounded-2xl theme-surface border p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
           {label}
@@ -104,7 +104,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
             onChange={(e) =>
               setParts(Number(e.target.value), currentHour, currentMinute)
             }
-            className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#1e293b] border border-slate-300 dark:border-slate-600 px-2.5 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full min-h-[44px] rounded-xl theme-input border px-2.5 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
           >
             {dayOptions.map((opt) => (
               <option key={opt.dayStart} value={opt.dayStart}>
@@ -127,7 +127,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
             onChange={(e) =>
               setParts(currentDayStart, Number(e.target.value), currentMinute)
             }
-            className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#1e293b] border border-slate-300 dark:border-slate-600 px-2 text-base font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full min-h-[44px] rounded-xl theme-input border px-2 text-base font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
           >
             {HOURS.map((h) => (
               <option key={h} value={h}>
@@ -150,7 +150,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
             onChange={(e) =>
               setParts(currentDayStart, currentHour, Number(e.target.value))
             }
-            className="w-full min-h-[44px] rounded-xl bg-white dark:bg-[#1e293b] border border-slate-300 dark:border-slate-600 px-2 text-base font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full min-h-[44px] rounded-xl theme-input border px-2 text-base font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
           >
             {MINUTES.map((m) => (
               <option key={m} value={m}>
@@ -169,7 +169,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
               key={delta}
               type="button"
               onClick={() => nudgeMinutes(delta)}
-              className="min-h-[40px] rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-[#1e293b] dark:hover:bg-[#2a3952] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
+              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
             >
               {delta} хв
             </button>
@@ -181,7 +181,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
               key={delta}
               type="button"
               onClick={() => nudgeMinutes(delta)}
-              className="min-h-[40px] rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-[#1e293b] dark:hover:bg-[#2a3952] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
+              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
             >
               +{delta} хв
             </button>
@@ -313,10 +313,10 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
       aria-labelledby="edit-event-title"
     >
       <div
-        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
+        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 sticky top-0 z-20 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h3
               id="edit-event-title"
@@ -332,7 +332,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Закрити"
-            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 active:scale-95 transition shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
@@ -367,7 +367,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                   setNoteValue(e.target.value);
                   setError(null);
                 }}
-                className="w-full rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 py-3 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                className="w-full rounded-2xl theme-input border px-4 py-3 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] resize-none"
               />
             </div>
           )}
@@ -411,13 +411,13 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                 >
                   Об’єм пляшечки
                 </label>
-                <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-700/60">
+                <div className="inline-flex items-center p-0.5 rounded-xl theme-track border">
                   <button
                     type="button"
                     onClick={() => setUnitValue('ml')}
                     className={`min-h-[28px] px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       unitValue === 'ml'
-                        ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -428,7 +428,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                     onClick={() => setUnitValue('g')}
                     className={`min-h-[28px] px-2.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       unitValue === 'g'
-                        ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -447,7 +447,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                     setAmountValue(e.target.value.replace(/[^0-9]/g, '').slice(0, 3));
                     setError(null);
                   }}
-                  className="w-full min-h-[50px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+                  className="w-full min-h-[50px] rounded-2xl theme-input border px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] tabular-nums"
                 />
                 <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500 dark:text-slate-400">
                   {formatBottleUnit(unitValue)}
@@ -475,7 +475,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
                     setTempValue(e.target.value);
                     setError(null);
                   }}
-                  className="w-full min-h-[50px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+                  className="w-full min-h-[50px] rounded-2xl theme-input border px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] tabular-nums"
                 />
                 <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500 dark:text-slate-400">
                   °C
@@ -492,7 +492,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[52px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
+              className="min-h-[52px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
             >
               Скасувати
             </button>
@@ -500,7 +500,7 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
               type="button"
               disabled={isSaving}
               onClick={handleSave}
-              className="min-h-[52px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              className="min-h-[52px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
             >
               Зберегти
             </button>

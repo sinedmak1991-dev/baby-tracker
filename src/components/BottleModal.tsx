@@ -79,10 +79,10 @@ export const BottleModal: React.FC<BottleModalProps> = ({
       aria-labelledby="bottle-modal-title"
     >
       <div
-        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
+        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 sticky top-0 z-20 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
           <h3
             id="bottle-modal-title"
             className="flex items-center gap-2.5 text-lg font-semibold text-slate-900 dark:text-white min-w-0"
@@ -99,7 +99,7 @@ export const BottleModal: React.FC<BottleModalProps> = ({
             type="button"
             onClick={handleClose}
             aria-label="Закрити"
-            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 active:scale-95 transition shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
@@ -114,14 +114,14 @@ export const BottleModal: React.FC<BottleModalProps> = ({
           <div
             role="group"
             aria-label="Одиниця виміру"
-            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-700/60"
+            className="inline-flex items-center p-0.5 rounded-xl theme-track border"
           >
             <button
               type="button"
               onClick={() => setUnit('ml')}
               className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 unit === 'ml'
-                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -132,7 +132,7 @@ export const BottleModal: React.FC<BottleModalProps> = ({
               onClick={() => setUnit('g')}
               className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 unit === 'g'
-                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -148,7 +148,7 @@ export const BottleModal: React.FC<BottleModalProps> = ({
               type="button"
               disabled={isSaving}
               onClick={() => handlePresetTap(val)}
-              className="min-h-[48px] rounded-2xl text-sm font-bold tabular-nums border bg-slate-50 hover:bg-sky-50 hover:border-sky-300 dark:bg-[#162032] dark:hover:bg-sky-500/20 dark:hover:border-sky-400/50 border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 active:scale-[0.95] transition disabled:opacity-50 cursor-pointer"
+              className="min-h-[48px] rounded-2xl text-sm font-bold tabular-nums border theme-surface-interactive hover:border-sky-400/60 text-slate-900 dark:text-slate-100 active:scale-[0.95] transition disabled:opacity-50 cursor-pointer"
             >
               {val} <span className="text-[11px] font-medium opacity-75">{unitLabel}</span>
             </button>
@@ -182,7 +182,7 @@ export const BottleModal: React.FC<BottleModalProps> = ({
                   if (canSaveCustom) handleCustomSave();
                 }
               }}
-              className="flex-1 min-w-0 min-h-[50px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums"
+              className="flex-1 min-w-0 min-h-[50px] rounded-2xl theme-input border px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums"
             />
             <button
               type="button"

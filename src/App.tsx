@@ -12,6 +12,11 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { calculateTodaySleepMs, formatBottleUnit, getStartOfDay } from './utils/time';
 import { pluralizeUk } from './utils/analytics';
 import { downloadJsonBackup, getLastBackupTimestamp } from './utils/export';
+import {
+  applyThemeToDocument,
+  getSavedTheme,
+  type AppThemeId,
+} from './utils/theme';
 import { Header } from './components/Header';
 import { StatsStrip } from './components/StatsStrip';
 import { SleepCard } from './components/SleepCard';
@@ -42,8 +47,8 @@ export default function App() {
     getStartOfDay(Date.now())
   );
 
-  // Always opens in dark night theme by default; user can toggle light mode per session
-  const [isDark, setIsDark] = useState<boolean>(true);
+  // Persisted 5-theme preference (defaults to Night)
+  const [theme, setTheme] = useState<AppThemeId>(() => getSavedTheme());
 
   const [wakeWindowMinutes, setWakeWindowMinutes] = useState<number>(() => {
     try {
@@ -121,19 +126,10 @@ export default function App() {
     [showToast]
   );
 
-  // Sync HTML dark class & theme-color meta tag
+  // Sync HTML theme attributes, dark class, localStorage & theme-color meta tag
   useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', isDark ? '#0b1120' : '#f4f6fa');
-    }
-  }, [isDark]);
+    applyThemeToDocument(theme);
+  }, [theme]);
 
   // 1-second live clock for sleep timer, feeding timer, and elapsed feeding card
   useEffect(() => {
@@ -588,11 +584,11 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print min-h-screen bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 pb-24 transition-colors duration-200">
+      <div className="no-print min-h-screen theme-page pb-24 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
-        isDark={isDark}
-        onToggleTheme={() => setIsDark((prev) => !prev)}
+        theme={theme}
+        onSelectTheme={setTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
@@ -672,6 +668,8 @@ export default function App() {
       {/* Modals */}
       <SettingsModal
         isOpen={isSettingsOpen}
+        theme={theme}
+        onSelectTheme={setTheme}
         wakeWindowMinutes={wakeWindowMinutes}
         totalEventsCount={events.length + growthRecords.length}
         lastBackupAt={lastBackupAt}

@@ -245,7 +245,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   return (
     <section
       aria-label="Швидкий догляд"
-      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
+      className="rounded-3xl theme-card border p-4 sm:p-5"
     >
       <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3.5">
         Швидкий догляд
@@ -266,8 +266,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               }}
               className={`min-h-[84px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
                 btn.isActive
-                  ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 dark:border-t-indigo-300/40 text-indigo-950 dark:text-indigo-100 shadow-xs'
-                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
+                  ? 'theme-nav-active shadow-xs'
+                  : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
               }`}
             >
               <span
@@ -322,7 +322,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   handleVitaminsSave();
                 }
               }}
-              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-[48px] rounded-2xl theme-input border px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -332,7 +332,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(15);
                   handleVitaminsSave();
                 }}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
@@ -343,7 +343,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(10);
                   closePanel();
                 }}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -385,7 +385,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   handleMedicineSave();
                 }
               }}
-              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-[48px] rounded-2xl theme-input border px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -395,7 +395,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(15);
                   handleMedicineSave();
                 }}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
@@ -406,7 +406,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(10);
                   closePanel();
                 }}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -442,7 +442,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                 setNoteText(e.target.value);
                 setError(null);
               }}
-              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full min-h-[48px] rounded-2xl theme-input border px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)]"
             />
             {error && (
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
@@ -454,7 +454,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                 type="submit"
                 disabled={isSaving}
                 onClick={() => triggerHaptic(15)}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
@@ -465,7 +465,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(10);
                   closePanel();
                 }}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -506,8 +506,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                       isSelected
                         ? isHigh
                           ? 'bg-rose-500 border-rose-500 text-white'
-                          : 'bg-indigo-600 dark:bg-indigo-500 border-indigo-600 dark:border-indigo-400 text-white'
-                        : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0f172a] dark:hover:bg-[#1e293b] border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                          : 'theme-btn-primary border-transparent'
+                        : 'theme-surface-interactive text-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {preset}
@@ -530,7 +530,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   setTempText(e.target.value);
                   setError(null);
                 }}
-                className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+                className="w-full min-h-[48px] rounded-2xl theme-input border px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] tabular-nums"
               />
               <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-500 dark:text-slate-400">
                 °C
@@ -548,7 +548,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                 type="submit"
                 disabled={isSaving}
                 onClick={() => triggerHaptic(15)}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 tabular-nums cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 tabular-nums cursor-pointer"
               >
                 {tempText.trim() !== ''
                   ? `Зберегти · ${tempText.trim().replace(',', '.')}°`
@@ -561,7 +561,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                   triggerHaptic(10);
                   closePanel();
                 }}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>

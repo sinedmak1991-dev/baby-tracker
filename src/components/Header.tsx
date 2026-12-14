@@ -1,22 +1,59 @@
-import React from 'react';
-import { Moon, Settings, Sun, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Check, Palette, Settings } from 'lucide-react';
 import type { SyncStatus } from '../types';
 import { triggerHaptic } from '../utils/haptics';
+import {
+  APP_THEMES,
+  getThemeOption,
+  type AppThemeId,
+} from '../utils/theme';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   syncStatus: SyncStatus;
-  isDark: boolean;
-  onToggleTheme: () => void;
+  theme: AppThemeId;
+  onSelectTheme: (theme: AppThemeId) => void;
   onOpenSettings: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   syncStatus,
-  isDark,
-  onToggleTheme,
+  theme,
+  onSelectTheme,
   onOpenSettings,
 }) => {
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+  const currentThemeOption = getThemeOption(theme);
+
+  useEffect(() => {
+    if (!isThemeMenuOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsThemeMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsThemeMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isThemeMenuOpen]);
+
   const renderSyncIndicator = () => {
     if (syncStatus === 'offline') {
       return (
@@ -95,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="relative w-full bg-white dark:bg-[#0b1120] border-b border-slate-200 dark:border-slate-800/80 px-4 py-3 header-standalone-safe">
+    <header className="relative z-30 w-full theme-header border-b px-4 py-3 header-standalone-safe">
       <div className="mx-auto max-w-[480px]">
         <div className="min-h-[44px] flex items-center justify-between gap-2">
           <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap truncate">
@@ -108,30 +145,99 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => {
                 triggerHaptic(15);
+                setIsThemeMenuOpen(false);
                 onOpenSettings();
               }}
-              aria-label="Налаштування вікна неспання"
+              aria-label="Налаштування"
               title="Налаштування"
-              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 hover:text-slate-950 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border theme-surface-interactive text-slate-800 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Settings className="w-5 h-5" strokeWidth={1.75} />
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(15);
-                onToggleTheme();
-              }}
-              aria-label={isDark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
-              title={isDark ? 'Світла тема' : 'Темна тема'}
-              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-800 hover:text-slate-950 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
-            >
-              {isDark ? (
-                <Sun className="w-5 h-5" strokeWidth={1.75} />
-              ) : (
-                <Moon className="w-5 h-5" strokeWidth={1.75} />
+
+            {/* Theme Palette Dropdown */}
+            <div ref={menuContainerRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(12);
+                  setIsThemeMenuOpen((prev) => !prev);
+                }}
+                aria-haspopup="menu"
+                aria-expanded={isThemeMenuOpen}
+                aria-label={`Тема оформлення: ${currentThemeOption.name}`}
+                title={`Тема: ${currentThemeOption.name}`}
+                className="relative min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border theme-surface-interactive text-slate-800 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+              >
+                <Palette className="w-5 h-5" strokeWidth={1.75} />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-[var(--theme-surface-subtle)]"
+                  style={{ backgroundColor: currentThemeOption.accentColor }}
+                />
+              </button>
+
+              {isThemeMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Вибір теми оформлення"
+                  className="absolute right-0 mt-2 w-64 rounded-2xl theme-modal-card border shadow-2xl p-1.5 z-50 animate-fadeIn"
+                >
+                  <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Тема оформлення
+                  </p>
+                  <div className="space-y-0.5">
+                    {APP_THEMES.map((option) => {
+                      const isActive = option.id === theme;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isActive}
+                          onClick={() => {
+                            triggerHaptic(12);
+                            onSelectTheme(option.id);
+                            setIsThemeMenuOpen(false);
+                          }}
+                          className={`w-full min-h-[44px] px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'theme-nav-active border'
+                              : 'border border-transparent hover:bg-slate-100 dark:hover:bg-white/5 text-slate-900 dark:text-slate-100'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              aria-hidden="true"
+                              className="w-6 h-6 rounded-full shrink-0 border border-slate-400/40 overflow-hidden grid grid-cols-2 shadow-xs"
+                              style={{ backgroundColor: option.bgColor }}
+                            >
+                              <span style={{ backgroundColor: option.bgColor }} />
+                              <span style={{ backgroundColor: option.accentColor }} />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold leading-tight truncate">
+                                {option.name}
+                              </div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight truncate mt-0.5">
+                                {option.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          {isActive && (
+                            <Check
+                              className="w-4 h-4 shrink-0"
+                              strokeWidth={2.25}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-            </button>
+            </div>
           </div>
         </div>
 

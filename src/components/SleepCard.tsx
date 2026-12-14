@@ -66,10 +66,10 @@ export const SleepCard: React.FC<SleepCardProps> = ({
   })();
 
   const cardSurfaceClass = isSleeping
-    ? 'bg-gradient-to-b from-indigo-50/90 to-white dark:from-[#1f294d] dark:to-[#131b36] border-indigo-300/80 dark:border-indigo-400/35 dark:border-t-indigo-200/30 animate-ambient-sleep'
+    ? 'theme-sleep-active animate-ambient-sleep'
     : isSleepSoon
       ? 'bg-gradient-to-b from-amber-50/85 to-white dark:from-[#2a2216] dark:to-[#191611] border-amber-300/90 dark:border-amber-400/40 dark:border-t-amber-200/25 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(245,158,11,0.28)]'
-      : 'bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)]';
+      : 'theme-card';
 
   return (
     <section
@@ -80,7 +80,7 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         <span
           className={`inline-flex items-center gap-2 text-sm font-semibold ${
             isSleeping
-              ? 'text-indigo-700 dark:text-indigo-300'
+              ? 'text-[var(--theme-accent-text)]'
               : isSleepSoon
                 ? 'text-amber-800 dark:text-amber-300'
                 : 'text-slate-800 dark:text-slate-200'
@@ -88,8 +88,8 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         >
           {isSleeping && (
             <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
-              <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 dark:bg-violet-400" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500 dark:bg-indigo-300 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
+              <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-[var(--theme-accent-from)]" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[var(--theme-accent)]" />
             </span>
           )}
           <span>{statusText}</span>
@@ -103,7 +103,7 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         <div
           className={`font-mono tabular-nums text-[2.75rem] sm:text-[3rem] leading-none font-semibold tracking-tight transition-colors ${
             isSleeping
-              ? 'text-indigo-950 dark:text-indigo-100'
+              ? 'text-slate-900 dark:text-slate-100'
               : isSleepSoon
                 ? 'text-amber-700 dark:text-amber-300'
                 : 'text-slate-900 dark:text-slate-100'
@@ -130,10 +130,10 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         </p>
 
         {!isSleeping && timerMs !== null && (
-          <div className="mt-3.5 mx-auto max-w-[240px] h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800/90 overflow-hidden">
+          <div className="mt-3.5 mx-auto max-w-[240px] h-1.5 rounded-full theme-track overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                isSleepSoon ? 'bg-amber-400' : 'bg-indigo-500/80 dark:bg-indigo-400/80'
+                isSleepSoon ? 'bg-amber-400' : 'bg-[var(--theme-accent)]'
               }`}
               style={{ width: `${Math.round(progressRatio * 100)}%` }}
             />
@@ -150,10 +150,10 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         }}
         className={`w-full min-h-[58px] rounded-2xl px-5 text-base font-bold tracking-tight flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
           isSleeping
-            ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-950 shadow-md shadow-amber-500/20'
+            ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#09090b] shadow-md shadow-amber-500/20'
             : isSleepSoon
-              ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-950 shadow-md shadow-amber-500/20'
-              : 'bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-md shadow-indigo-500/25'
+              ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-[#09090b] shadow-md shadow-amber-500/20'
+              : 'theme-btn-primary shadow-md'
         }`}
       >
         {isSleeping ? (

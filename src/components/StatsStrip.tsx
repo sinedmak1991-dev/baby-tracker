@@ -68,7 +68,7 @@ export const StatsStrip: React.FC<StatsStripProps> = ({
 
   return (
     <section aria-label="Статистика за сьогодні" className="grid grid-cols-2 gap-3">
-      <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4">
+      <div className="rounded-2xl theme-card border p-4">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           Сон за сьогодні
         </p>
@@ -80,7 +80,7 @@ export const StatsStrip: React.FC<StatsStripProps> = ({
         </p>
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4">
+      <div className="rounded-2xl theme-card border p-4">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           Останнє годування
         </p>

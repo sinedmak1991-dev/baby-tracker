@@ -114,7 +114,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
   return (
     <section
       aria-label="Годування"
-      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
+      className="rounded-3xl theme-card border p-4 sm:p-5"
     >
       <div className="flex items-baseline justify-between gap-2 mb-3.5">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
@@ -137,7 +137,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
             suggestLeft
               ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
-              : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
+              : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
           }`}
         >
           {lastWasLeft && (
@@ -174,7 +174,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
             suggestRight
               ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
-              : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
+              : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
           }`}
         >
           {lastWasRight && (
@@ -208,7 +208,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             triggerHaptic(15);
             onOpenBottle();
           }}
-          className="min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+          className="min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -246,7 +246,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-95 cursor-pointer ${
               suggestLeft
                 ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
+                : 'theme-surface-interactive text-slate-600 dark:text-slate-300'
             }`}
           >
             Ліва
@@ -261,7 +261,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-95 cursor-pointer ${
               suggestRight
                 ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
+                : 'theme-surface-interactive text-slate-600 dark:text-slate-300'
             }`}
           >
             Права

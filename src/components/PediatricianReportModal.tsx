@@ -178,18 +178,18 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
       aria-labelledby="pediatrician-report-modal-title"
     >
       <div
-        className="print-report-card w-full max-w-[820px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-2xl"
+        className="print-report-card w-full max-w-[820px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Screen-only sticky header & toolbar (hidden in @media print) */}
-        <div className="no-print shrink-0 sticky top-0 z-20 bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3.5 space-y-3">
+        <div className="no-print shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2
                 id="pediatrician-report-modal-title"
                 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white truncate"
               >
-                <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <FileText className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="truncate">Звіт для педіатра (PDF)</span>
               </h2>
               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
@@ -200,7 +200,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
               type="button"
               onClick={onClose}
               aria-label="Закрити"
-              className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700 active:scale-95 transition shrink-0 cursor-pointer"
+              className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
             >
               <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
@@ -210,7 +210,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             <div
               role="group"
               aria-label="Період звіту"
-              className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/70 dark:border-slate-700/60 flex-1"
+              className="grid grid-cols-5 gap-1 p-1 rounded-2xl theme-track border flex-1"
             >
               {PERIOD_OPTIONS.map((opt) => {
                 const active = period === opt.id;
@@ -225,7 +225,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                     }}
                     className={`min-h-[40px] px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-semibold leading-tight text-center transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
                       active
-                        ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                        ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -240,7 +240,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                 type="button"
                 disabled={isGeneratingPdf}
                 onClick={handleGeneratePdf}
-                className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-70 cursor-pointer"
+                className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-5 rounded-2xl theme-btn-primary text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-70 cursor-pointer"
               >
                 {isGeneratingPdf ? (
                   <>
@@ -261,7 +261,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                 onClick={handlePrint}
                 title="Друк на принтері (ПК)"
                 aria-label="Друк на принтері"
-                className="min-h-[44px] min-w-[44px] px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-60 shrink-0 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-60 shrink-0 cursor-pointer"
               >
                 <Printer className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 <span className="hidden sm:inline">Друк</span>
@@ -277,7 +277,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
         </div>
 
         {/* Scrollable report preview area */}
-        <div className="print-report-body flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 bg-slate-100/80 dark:bg-[#0f172a]/70">
+        <div className="print-report-body flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 bg-[var(--theme-surface-track)]">
         {/* Clean light A4 Printable Report Sheet (always light theme, even in dark mode) */}
         <article
           ref={reportSheetRef}

@@ -334,11 +334,11 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
   return (
     <section
       aria-label="Шкала доби за останні 7 днів"
-      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
+      className="rounded-3xl theme-card border p-4 sm:p-5"
     >
       <div className="flex items-baseline justify-between gap-2 mb-3.5">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
-          <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <Clock className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Шкала доби</span>
         </h2>
         <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -384,7 +384,7 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
             </span>
 
             {/* 24h Track Bar */}
-            <div className="relative flex-1 h-7 rounded-xl bg-slate-100/90 dark:bg-[#131d2e] border border-slate-200/80 dark:border-slate-700/50 overflow-hidden">
+            <div className="relative flex-1 h-7 rounded-xl theme-track border overflow-hidden">
               {/* Awake Segments (Soft Green Bars — up to nowMs on Today) */}
               {row.awakeSegments.map((seg) => {
                 const isSelected = activeSelected?.key === seg.key;
