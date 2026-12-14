@@ -36,22 +36,9 @@
   }
 }
 
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background-color: #ffffff;
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-
-.dark .app-header {
-  background-color: #0b1120;
-}
-
-@media all and (display-mode: standalone) {
-  .app-header {
-    padding-top: calc(0.75rem + env(safe-area-inset-top));
+@media (display-mode: standalone) {
+  .header-standalone-safe {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
   }
 }
 
