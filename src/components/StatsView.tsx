@@ -305,11 +305,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic(12);
+              triggerHaptic(10);
               setSelectedDayStart((prev) => addDaysLocal(prev, -1));
             }}
             aria-label="Попередній день"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-[0.96] cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -317,16 +317,16 @@ export const StatsView: React.FC<StatsViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic(12);
+              triggerHaptic(10);
               setSelectedDayStart(todayStart);
             }}
-            className="flex-1 min-h-[44px] rounded-2xl px-2 flex flex-col items-center justify-center hover:bg-slate-50 dark:hover:bg-white/5 transition-all duration-150 active:scale-95 cursor-pointer"
+            className="flex-1 min-h-[44px] rounded-2xl px-2 flex flex-col items-center justify-center hover:bg-slate-50 dark:hover:bg-white/5 transition-all duration-150 active:scale-[0.96] cursor-pointer"
             title="Повернутися до сьогодні"
           >
             <span className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
               {selectedDayTitle}
             </span>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize leading-tight mt-0.5">
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize leading-tight mt-0.5 tabular-nums">
               {selectedFullDate}
             </span>
           </button>
@@ -335,14 +335,14 @@ export const StatsView: React.FC<StatsViewProps> = ({
             type="button"
             disabled={isToday}
             onClick={() => {
-              triggerHaptic(12);
+              triggerHaptic(10);
               setSelectedDayStart((prev) => {
                 const next = addDaysLocal(prev, 1);
                 return next > todayStart ? todayStart : next;
               });
             }}
             aria-label="Наступний день"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-[0.96] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -525,7 +525,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
             })}
           </div>
 
-          <div className="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/50 grid grid-cols-7 gap-1.5 sm:gap-2">
+          <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-white/[0.06] grid grid-cols-7 gap-1.5 sm:gap-2">
             {sevenDayData.days.map((day) => {
               const isSelected = day.dayStart === selectedDayStart;
               return (
@@ -533,10 +533,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   key={day.dayStart}
                   type="button"
                   onClick={() => {
-                    triggerHaptic(12);
+                    triggerHaptic(10);
                     setSelectedDayStart(day.dayStart);
                   }}
-                  className={`flex flex-col items-center py-0.5 rounded-lg transition-all duration-150 active:scale-95 cursor-pointer ${
+                  className={`flex flex-col items-center py-0.5 rounded-lg transition-all duration-150 active:scale-[0.96] cursor-pointer ${
                     isSelected
                       ? 'text-indigo-700 dark:text-indigo-300'
                       : 'text-slate-500 dark:text-slate-400'
@@ -554,12 +554,12 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
+        <div className="mt-4 pt-3.5 border-t border-slate-200/60 dark:border-white/[0.06] flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Середня тривалість сну за тиждень
             </p>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
               {sevenDayData.recordedDaysCount > 0
                 ? `На основі ${sevenDayData.recordedDaysCount} ${pluralizeUk(
                     sevenDayData.recordedDaysCount,
@@ -595,10 +595,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
           type="button"
           aria-expanded={isHistoryOpen}
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             setIsHistoryOpen((prev) => !prev);
           }}
-          className="w-full min-h-[56px] rounded-2xl px-4 theme-card border flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-95 cursor-pointer"
+          className="w-full min-h-[56px] rounded-2xl px-4 theme-card border flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-[0.96] cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             <ClipboardList className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -659,10 +659,10 @@ export const StatsView: React.FC<StatsViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(15);
+                triggerHaptic(10);
                 handleCopyDoctorReport();
               }}
-              className="w-full min-h-[48px] rounded-2xl px-4 theme-nav-active border text-xs font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full min-h-[48px] rounded-2xl px-4 theme-nav-active border text-xs font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.96] cursor-pointer"
             >
               {copiedJustNow ? (
                 <>
@@ -686,7 +686,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                   </p>
                 </div>
               ) : (
-                <div className="rounded-3xl theme-card border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                <div className="rounded-3xl theme-card border divide-y divide-slate-200/60 dark:divide-white/[0.06] overflow-hidden">
                   {selectedDayEvents.map((ev) => (
                     <EventRow
                       key={ev.id}
@@ -719,7 +719,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         {pluralizeUk(group.items.length, 'запис', 'записи', 'записів')}
                       </span>
                     </div>
-                    <div className="rounded-3xl theme-card border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                    <div className="rounded-3xl theme-card border divide-y divide-slate-200/60 dark:divide-white/[0.06] overflow-hidden">
                       {group.items.map((ev) => (
                         <EventRow
                           key={ev.id}

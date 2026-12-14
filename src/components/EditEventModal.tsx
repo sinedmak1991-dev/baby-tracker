@@ -11,6 +11,7 @@ import {
   pad2,
 } from '../utils/time';
 import { addDaysLocal } from '../utils/analytics';
+import { triggerHaptic } from '../utils/haptics';
 
 interface EditEventModalProps {
   event: BabyEvent | null;
@@ -75,6 +76,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
   };
 
   const nudgeMinutes = (delta: number) => {
+    triggerHaptic(10);
     onChangeMs(valueMs + delta * 60_000);
   };
 
@@ -169,7 +171,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
               key={delta}
               type="button"
               onClick={() => nudgeMinutes(delta)}
-              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
+              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all duration-150 tabular-nums cursor-pointer"
             >
               {delta} хв
             </button>
@@ -181,7 +183,7 @@ const TimeControlBlock: React.FC<TimeControlBlockProps> = ({
               key={delta}
               type="button"
               onClick={() => nudgeMinutes(delta)}
-              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.95] transition tabular-nums cursor-pointer"
+              className="min-h-[40px] rounded-xl text-xs font-semibold theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all duration-150 tabular-nums cursor-pointer"
             >
               +{delta} хв
             </button>
@@ -311,40 +313,45 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex items-start sm:items-center justify-center"
+      className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-overlay-fade"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-event-title"
     >
       <div
-        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
+        className="w-full max-w-[460px] max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl theme-modal-card border-t border-x sm:border shadow-2xl animate-slide-up pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3
-              id="edit-event-title"
-              className="text-lg font-semibold text-slate-900 dark:text-white truncate"
-            >
-              {isNote
-                ? 'Редагувати нотатку'
-                : isVisit
-                  ? 'Редагувати візит'
-                  : 'Редагувати час'}
-            </h3>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
-              {getEventLabel(event)}
-            </p>
+        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b">
+          <div className="pt-2.5 pb-0.5 flex justify-center" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-slate-400/40 dark:bg-white/20" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрити"
-            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" strokeWidth={1.75} />
-          </button>
+          <div className="px-4 sm:px-5 pt-1.5 pb-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h3
+                id="edit-event-title"
+                className="text-lg font-semibold text-slate-900 dark:text-white truncate"
+              >
+                {isNote
+                  ? 'Редагувати нотатку'
+                  : isVisit
+                    ? 'Редагувати візит'
+                    : 'Редагувати час'}
+              </h3>
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                {getEventLabel(event)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрити"
+              className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
@@ -505,15 +512,18 @@ export const EditEventModal: React.FC<EditEventModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[52px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
+              className="min-h-[52px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.96] transition-all duration-150 cursor-pointer"
             >
               Скасувати
             </button>
             <button
               type="button"
               disabled={isSaving}
-              onClick={handleSave}
-              className="min-h-[52px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              onClick={() => {
+                triggerHaptic(10);
+                handleSave();
+              }}
+              className="min-h-[52px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.96] transition-all duration-150 disabled:opacity-60 cursor-pointer"
             >
               Зберегти
             </button>

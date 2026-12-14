@@ -56,9 +56,17 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
     return (
       <section
         aria-label="Активне годування"
-        className="rounded-3xl border p-5 bg-gradient-to-b from-amber-50/95 to-white dark:from-[#2d2213] dark:to-[#18140f] border-amber-300/80 dark:border-amber-400/35 dark:border-t-amber-200/25 animate-ambient-feed transition-all duration-300"
+        className="relative overflow-hidden rounded-3xl border p-5 bg-gradient-to-b from-amber-50/95 to-white dark:from-[#2b2012] dark:to-[#16120d] border-amber-400/30 border-t-amber-200/30 animate-ambient-feed transition-all duration-300"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-[300px] h-[220px] rounded-full blur-2xl"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(245, 158, 11, 0.06) 48%, transparent 72%)',
+          }}
+        />
+        <div className="relative z-10 flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
             <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
               <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-amber-400" />
@@ -71,8 +79,8 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           </span>
         </div>
 
-        <div className="my-5 text-center">
-          <div className="font-mono tabular-nums text-[2.5rem] leading-none font-semibold tracking-tight text-amber-950 dark:text-amber-100">
+        <div className="relative z-10 my-5 text-center">
+          <div className="font-mono tabular-nums text-[2.5rem] leading-none font-bold tracking-tight text-amber-950 dark:text-amber-100">
             {formatStopwatch(elapsedMs)}
           </div>
           <p className="mt-2 text-xs font-medium text-slate-500 dark:text-amber-200/70">
@@ -80,17 +88,17 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           </p>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="relative z-10 space-y-2.5">
           <button
             type="button"
             disabled={isSaving}
             onClick={() => {
-              triggerHaptic(15);
+              triggerHaptic(10);
               onFinishFeeding();
             }}
-            className="w-full min-h-[56px] rounded-2xl px-5 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-base font-bold tracking-tight flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 disabled:opacity-60 shadow-md shadow-amber-500/25 cursor-pointer"
+            className="w-full min-h-[56px] rounded-2xl px-5 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-base font-bold tracking-tight flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.96] disabled:opacity-60 shadow-md shadow-amber-500/25 cursor-pointer"
           >
-            <Check className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+            <Check className="w-5 h-5 shrink-0" strokeWidth={1.85} />
             <span>Завершити годування</span>
           </button>
 
@@ -98,10 +106,10 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => {
-              triggerHaptic(15);
+              triggerHaptic(10);
               onSwitchBreastSide(otherSide);
             }}
-            className="w-full min-h-[46px] rounded-2xl px-4 bg-white/85 hover:bg-white dark:bg-[#231c13]/90 dark:hover:bg-[#2f2518] border border-amber-200/90 dark:border-amber-400/30 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-[46px] rounded-2xl px-4 bg-white/85 hover:bg-white dark:bg-[#231c13]/90 dark:hover:bg-[#2f2518] border border-amber-200/70 dark:border-amber-400/25 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>{otherSideLabel}</span>
@@ -131,12 +139,12 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           type="button"
           disabled={isSaving}
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onStartBreastTimer('feed_left');
           }}
-          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
+          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer ${
             suggestLeft
-              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
+              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/50 dark:border-sky-400/35 dark:border-t-sky-300/35 text-sky-950 dark:text-sky-100 shadow-xs'
               : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
           }`}
         >
@@ -154,7 +162,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             aria-hidden="true"
             className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tracking-tight ${
               suggestLeft
-                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/30'
+                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/25'
                 : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200'
             }`}
           >
@@ -168,12 +176,12 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           type="button"
           disabled={isSaving}
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onStartBreastTimer('feed_right');
           }}
-          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
+          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer ${
             suggestRight
-              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
+              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/50 dark:border-sky-400/35 dark:border-t-sky-300/35 text-sky-950 dark:text-sky-100 shadow-xs'
               : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
           }`}
         >
@@ -191,7 +199,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             aria-hidden="true"
             className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tracking-tight ${
               suggestRight
-                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/30'
+                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/25'
                 : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200'
             }`}
           >
@@ -205,10 +213,10 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
           type="button"
           disabled={isSaving}
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onOpenBottle();
           }}
-          className="min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+          className="min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -221,15 +229,15 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
       </div>
 
       {/* Optional 1-tap instant log without timer */}
-      <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-2">
+      <div className="mt-3 pt-2.5 border-t border-slate-200/50 dark:border-white/[0.06] flex items-center justify-between gap-2">
         <button
           type="button"
           disabled={isSaving}
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onLogBreastInstant(nextSuggestedSide);
           }}
-          className="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 transition-all duration-150 active:scale-95 text-left cursor-pointer"
+          className="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 transition-all duration-150 active:scale-[0.96] text-left cursor-pointer"
         >
           <Zap className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Записати без таймера</span>
@@ -240,12 +248,12 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => {
-              triggerHaptic(15);
+              triggerHaptic(10);
               onLogBreastInstant('feed_left');
             }}
-            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-95 cursor-pointer ${
+            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
               suggestLeft
-                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
+                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/60 dark:border-sky-400/35 text-sky-800 dark:text-sky-200'
                 : 'theme-surface-interactive text-slate-600 dark:text-slate-300'
             }`}
           >
@@ -255,12 +263,12 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => {
-              triggerHaptic(15);
+              triggerHaptic(10);
               onLogBreastInstant('feed_right');
             }}
-            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-95 cursor-pointer ${
+            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
               suggestRight
-                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
+                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/60 dark:border-sky-400/35 text-sky-800 dark:text-sky-200'
                 : 'theme-surface-interactive text-slate-600 dark:text-slate-300'
             }`}
           >

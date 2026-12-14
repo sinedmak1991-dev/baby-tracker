@@ -105,36 +105,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex items-start sm:items-center justify-center"
+      className="no-print fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-overlay-fade"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
       <div
-        className="w-full max-w-[440px] max-h-[90dvh] flex flex-col overflow-hidden my-auto rounded-3xl theme-modal-card border shadow-2xl"
+        className="w-full max-w-[460px] max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl theme-modal-card border-t border-x sm:border shadow-2xl animate-slide-up pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
-          <h3
-            id="settings-modal-title"
-            className="text-lg font-semibold text-slate-900 dark:text-white"
-          >
-            Налаштування
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрити"
-            className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-95 transition shrink-0 cursor-pointer"
-          >
-            <X className="w-5 h-5" strokeWidth={1.75} />
-          </button>
+        <div className="shrink-0 sticky top-0 z-20 theme-modal-header border-b">
+          <div className="pt-2.5 pb-0.5 flex justify-center" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-slate-400/40 dark:bg-white/20" />
+          </div>
+          <div className="px-4 sm:px-5 pt-1.5 pb-3.5 flex items-center justify-between gap-3">
+            <h3
+              id="settings-modal-title"
+              className="text-lg font-semibold text-slate-900 dark:text-white"
+            >
+              Налаштування
+            </h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрити"
+              className="min-h-[40px] min-w-[40px] p-2.5 flex items-center justify-center rounded-xl theme-surface-interactive border text-slate-700 dark:text-slate-200 active:scale-[0.96] transition-all duration-150 shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {/* Theme Selector Section */}
-          <div className="mb-5 pb-5 border-b border-slate-200/80 dark:border-slate-700/60">
+          <div className="mb-5 pb-5 border-b border-slate-200/60 dark:border-white/[0.08]">
             <div className="flex items-center gap-1.5 mb-2.5">
               <Palette
                 className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0"
@@ -155,10 +160,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => {
-                      triggerHaptic(12);
+                      triggerHaptic(10);
                       onSelectTheme(option.id);
                     }}
-                    className={`relative rounded-2xl p-2.5 border text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+                    className={`relative rounded-2xl p-2.5 border text-left transition-all duration-150 active:scale-[0.96] cursor-pointer ${
                       isSelected
                         ? 'theme-nav-active shadow-xs'
                         : 'theme-surface-interactive text-slate-800 dark:text-slate-100'
@@ -228,7 +233,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <form onSubmit={handleSubmit}>
             {/* Baby Profile Section */}
-            <div className="mb-5 pb-5 border-b border-slate-200/80 dark:border-slate-700/60">
+            <div className="mb-5 pb-5 border-b border-slate-200/60 dark:border-white/[0.08]">
               <div className="flex items-center gap-1.5 mb-2.5">
                 <Baby
                   className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0"
@@ -317,11 +322,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={mins}
                     type="button"
                     onClick={() => {
+                      triggerHaptic(10);
                       setSelected(mins);
                       setCustomValue('');
                       setError(null);
                     }}
-                    className={`min-h-[48px] rounded-2xl text-sm font-bold tabular-nums border active:scale-[0.96] transition cursor-pointer ${
+                    className={`min-h-[48px] rounded-2xl text-sm font-bold tabular-nums border active:scale-[0.96] transition-all duration-150 cursor-pointer ${
                       isSelected
                         ? 'bg-amber-400 border-amber-400 text-[#09090b]'
                         : 'theme-surface-interactive text-slate-900 dark:text-slate-100'
@@ -371,14 +377,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.96] transition-all duration-150 cursor-pointer"
               >
                 Скасувати
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 tabular-nums cursor-pointer"
+                className="min-h-[48px] rounded-2xl theme-btn-primary text-sm font-bold active:scale-[0.96] transition-all duration-150 disabled:opacity-60 tabular-nums cursor-pointer"
               >
                 Зберегти · {Number.isFinite(activeMinutes) && activeMinutes > 0 ? Math.round(activeMinutes) : '—'} хв
               </button>
@@ -386,15 +392,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </form>
 
           {/* Export & Backup Section */}
-          <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-slate-700/60 space-y-2.5">
+          <div className="mt-5 pt-5 border-t border-slate-200/60 dark:border-white/[0.08] space-y-2.5">
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Експорт та резервна копія
             </p>
 
             <button
               type="button"
-              onClick={onOpenPediatricianReport}
-              className="w-full min-h-[50px] px-4 rounded-2xl theme-surface-interactive border text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(10);
+                onOpenPediatricianReport();
+              }}
+              className="w-full min-h-[50px] px-4 rounded-2xl theme-surface-interactive border text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.96] transition-all duration-150 cursor-pointer"
             >
               <FileText className="w-4 h-4 text-[var(--theme-accent-text)] shrink-0" strokeWidth={1.75} />
               <span>Звіт для педіатра (PDF)</span>
@@ -402,8 +411,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <button
               type="button"
-              onClick={onDownloadJsonBackup}
-              className="w-full min-h-[50px] px-4 rounded-2xl theme-surface-interactive border text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(10);
+                onDownloadJsonBackup();
+              }}
+              className="w-full min-h-[50px] px-4 rounded-2xl theme-surface-interactive border text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.96] transition-all duration-150 cursor-pointer"
             >
               <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.75} />
               <span>Резервна копія даних (JSON)</span>

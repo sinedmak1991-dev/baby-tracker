@@ -75,7 +75,7 @@ export const StatsStrip: React.FC<StatsStripProps> = ({
         <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
           {sleepLabel}
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
           {sleepSubtext}
         </p>
       </div>

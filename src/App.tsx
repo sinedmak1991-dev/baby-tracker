@@ -911,7 +911,7 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print min-h-screen theme-page pb-24 transition-colors duration-200">
+      <div className="no-print min-h-screen theme-page pb-28 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
         babyAgeLabel={babyAgeLabel}
@@ -1089,7 +1089,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-semibold shadow-lg whitespace-nowrap pointer-events-none"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl whitespace-nowrap pointer-events-none animate-fadeIn"
         >
           {toastMessage}
         </div>

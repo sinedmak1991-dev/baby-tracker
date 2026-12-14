@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import type { BabyEvent, HistoryFilter, SyncStatus } from '../types';
 import {
   formatDayLabel,
@@ -91,11 +92,11 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => {
-                triggerHaptic(12);
+                triggerHaptic(10);
                 setFilter(tab.id);
                 setVisibleCount(30);
               }}
-              className={`flex-auto min-h-[38px] px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
+              className={`flex-auto min-h-[38px] px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-[0.96] whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs border border-[var(--theme-border)]'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -123,13 +124,34 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
           </p>
         </div>
       ) : groupedByDay.length === 0 ? (
-        <div className="rounded-3xl theme-card border p-8 text-center">
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            {filter === 'all' ? 'Записів ще немає' : 'У цій категорії записів ще немає'}
+        <div className="rounded-3xl theme-card border px-5 py-8 text-center flex flex-col items-center">
+          <div
+            aria-hidden="true"
+            className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500/20 via-amber-400/12 to-transparent ring-1 ring-indigo-500/15 flex items-center justify-center text-indigo-600 dark:text-indigo-300 mb-3"
+          >
+            <Sparkles className="w-6 h-6" strokeWidth={1.75} />
+          </div>
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            {filter === 'all' ? 'Історія поки порожня' : 'У цій категорії записів ще немає'}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Натисніть будь-яку кнопку вище, щоб зафіксувати подію.
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[260px]">
+            {filter === 'all'
+              ? 'Натисніть кнопку сну, годування або догляду вище — запис миттєво з’явиться тут.'
+              : 'Спробуйте переглянути всі події або додайте новий запис.'}
           </p>
+          {filter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                setFilter('all');
+                setVisibleCount(30);
+              }}
+              className="mt-4 min-h-[40px] px-4 rounded-xl theme-surface-interactive border text-xs font-semibold text-slate-800 dark:text-slate-100 transition-all duration-150 active:scale-[0.96] cursor-pointer"
+            >
+              Показати всі події
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -138,7 +160,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
               <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1 mb-2">
                 {formatDayLabel(group.dayStart, nowMs)}
               </h3>
-              <div className="rounded-3xl theme-card border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+              <div className="rounded-3xl theme-card border divide-y divide-slate-200/60 dark:divide-white/[0.06] overflow-hidden">
                 {group.items.map((ev) => (
                   <EventRow
                     key={ev.id}
@@ -157,10 +179,10 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(12);
+                triggerHaptic(10);
                 setVisibleCount((prev) => prev + 30);
               }}
-              className="w-full min-h-[46px] rounded-2xl theme-card border text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full min-h-[46px] rounded-2xl theme-card border text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-150 active:scale-[0.96] tabular-nums cursor-pointer"
             >
               Показати старіші записи ({filteredEvents.length - visibleCount})
             </button>

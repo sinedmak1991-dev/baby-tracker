@@ -271,11 +271,17 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
 
       {/* Latest Measurements Grid */}
       {stats.sortedDesc.length === 0 ? (
-        <div className="rounded-2xl theme-surface border p-4 text-center">
-          <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl theme-surface border px-4 py-5 text-center flex flex-col items-center">
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent ring-1 ring-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-2.5"
+          >
+            <Ruler className="w-5 h-5" strokeWidth={1.75} />
+          </div>
+          <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
             Замірів росту та ваги ще немає
           </p>
-          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed max-w-[250px]">
             Додайте перший замір, щоб відстежувати динаміку набору ваги та росту.
           </p>
         </div>
@@ -378,10 +384,10 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
         <button
           type="button"
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             openForm();
           }}
-          className="w-full min-h-[50px] rounded-2xl px-4 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 dark:from-emerald-400 dark:to-emerald-500 dark:hover:from-emerald-300 dark:hover:to-emerald-400 text-white dark:text-slate-950 text-sm font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 shadow-sm shadow-emerald-500/20 cursor-pointer"
+          className="w-full min-h-[50px] rounded-2xl px-4 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 dark:from-emerald-400 dark:to-emerald-500 dark:hover:from-emerald-300 dark:hover:to-emerald-400 text-white dark:text-slate-950 text-sm font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.96] shadow-sm shadow-emerald-500/20 cursor-pointer"
         >
           <Plus className="w-4 h-4 shrink-0" />
           <span>Додати замір</span>
@@ -392,7 +398,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
       {isFormOpen && (
         <div
           ref={formRef}
-          className="pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 space-y-3 animate-fadeIn"
+          className="pt-3.5 border-t border-slate-200/60 dark:border-white/[0.08] space-y-3 animate-fadeIn"
         >
           <div className="grid grid-cols-2 gap-2.5">
             <div>
@@ -501,10 +507,10 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(15);
+                triggerHaptic(10);
                 handleSave();
               }}
-              className="min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-bold transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-bold transition-all duration-150 active:scale-[0.96] cursor-pointer"
             >
               Зберегти
             </button>
@@ -514,7 +520,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                 triggerHaptic(10);
                 closeForm();
               }}
-              className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[48px] rounded-2xl theme-surface-interactive border text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-[0.96] cursor-pointer"
             >
               Скасувати
             </button>
@@ -524,7 +530,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
 
       {/* Weight Gain Line Mini-Chart */}
       {chartPoints && (
-        <div className="pt-3 border-t border-slate-200/70 dark:border-slate-700/50">
+        <div className="pt-3 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="flex items-baseline justify-between gap-2 mb-2">
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Динаміка ваги
@@ -608,12 +614,12 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
 
       {/* Measurements History List */}
       {stats.sortedDesc.length > 0 && (
-        <div className="pt-3 border-t border-slate-200/70 dark:border-slate-700/50 space-y-2">
-          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <div className="pt-3 border-t border-slate-200/60 dark:border-white/[0.06] space-y-2">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
             Історія замірів ({stats.sortedDesc.length})
           </p>
 
-          <div className="rounded-2xl theme-surface border divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+          <div className="rounded-2xl theme-surface border divide-y divide-slate-200/60 dark:divide-white/[0.06] overflow-hidden">
             {stats.sortedDesc.map((item) => {
               const parts: string[] = [];
               if (typeof item.weightGrams === 'number') {

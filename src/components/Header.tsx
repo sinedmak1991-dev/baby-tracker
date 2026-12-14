@@ -105,12 +105,12 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(15);
+                triggerHaptic(10);
                 onOpenSettings();
               }}
               aria-label="Налаштування"
               title="Налаштування"
-              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border theme-surface-interactive text-slate-800 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border theme-surface-interactive text-slate-800 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white transition-all duration-150 active:scale-[0.96] cursor-pointer"
             >
               <Settings className="w-5 h-5" strokeWidth={1.75} />
             </button>

@@ -186,10 +186,10 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
         <button
           type="button"
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onAddLabTest();
           }}
-          className="min-h-[60px] rounded-2xl px-3.5 py-3 flex items-center gap-3 theme-card border transition-all duration-150 active:scale-[0.98] cursor-pointer text-left hover:border-teal-500/40"
+          className="min-h-[60px] rounded-2xl px-3.5 py-3 flex items-center gap-3 theme-card border transition-all duration-150 active:scale-[0.96] cursor-pointer text-left hover:border-teal-500/40"
         >
           <span
             aria-hidden="true"
@@ -210,10 +210,10 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
         <button
           type="button"
           onClick={() => {
-            triggerHaptic(15);
+            triggerHaptic(10);
             onAddPlannedVisit();
           }}
-          className="min-h-[60px] rounded-2xl px-3.5 py-3 flex items-center gap-3 theme-card border transition-all duration-150 active:scale-[0.98] cursor-pointer text-left hover:border-indigo-500/40"
+          className="min-h-[60px] rounded-2xl px-3.5 py-3 flex items-center gap-3 theme-card border transition-all duration-150 active:scale-[0.96] cursor-pointer text-left hover:border-indigo-500/40"
         >
           <span
             aria-hidden="true"
@@ -268,13 +268,30 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
         </div>
 
         {activeVisits.length === 0 ? (
-          <div className="rounded-2xl theme-surface border p-4 text-center space-y-1">
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <div className="rounded-2xl theme-surface border px-4 py-6 text-center flex flex-col items-center">
+            <div
+              aria-hidden="true"
+              className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-500/20 via-indigo-500/10 to-transparent ring-1 ring-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3"
+            >
+              <CalendarClock className="w-6 h-6" strokeWidth={1.75} />
+            </div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
               Запланованих візитів поки немає
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              Натисніть «+ Візит / План» або оберіть щеплення чи огляд із графіка МОЗ нижче.
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[260px]">
+              Додайте візит до педіатра чи щеплення, щоб отримувати нагадування та експортувати в календар.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                onAddPlannedVisit();
+              }}
+              className="mt-4 min-h-[42px] px-4 rounded-xl theme-btn-primary text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.96] cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={2.2} />
+              <span>Запланувати перший візит</span>
+            </button>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -361,10 +378,10 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        triggerHaptic(12);
+                        triggerHaptic(10);
                         onExportVisitIcs(visit);
                       }}
-                      className="min-h-[40px] px-2.5 rounded-xl theme-surface-interactive border text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 active:scale-[0.97] transition cursor-pointer"
+                      className="min-h-[40px] px-2.5 rounded-xl theme-surface-interactive border text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all duration-150 cursor-pointer"
                     >
                       <CalendarPlus
                         className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0"
@@ -376,10 +393,10 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        triggerHaptic(15);
+                        triggerHaptic(10);
                         onCompletePlannedVisit(visit);
                       }}
-                      className="min-h-[40px] px-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 hover:bg-emerald-500/20 text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center gap-1.5 active:scale-[0.97] transition cursor-pointer"
+                      className="min-h-[40px] px-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 hover:bg-emerald-500/20 text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center justify-center gap-1.5 active:scale-[0.96] transition-all duration-150 cursor-pointer"
                     >
                       <Check className="w-4 h-4 shrink-0" strokeWidth={2.25} />
                       <span>Виконано</span>
@@ -568,7 +585,7 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
                 </button>
 
                 {expanded && (
-                  <div className="border-t border-slate-200/70 dark:border-slate-700/50 divide-y divide-slate-200/60 dark:divide-slate-700/40">
+                  <div className="border-t border-slate-200/60 dark:border-white/[0.06] divide-y divide-slate-200/50 dark:divide-white/[0.05]">
                     {visibleItems.map((milestone) => {
                       const isDone = completedSet.has(milestone.id);
                       const catMeta = getVisitCategoryMeta(milestone.category);
@@ -700,13 +717,30 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
         </div>
 
         {labTests.length === 0 ? (
-          <div className="rounded-2xl theme-surface border p-4 text-center space-y-1">
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <div className="rounded-2xl theme-surface border px-4 py-6 text-center flex flex-col items-center">
+            <div
+              aria-hidden="true"
+              className="w-14 h-14 rounded-full bg-gradient-to-br from-teal-500/20 via-teal-500/10 to-transparent ring-1 ring-teal-500/20 flex items-center justify-center text-teal-600 dark:text-teal-400 mb-3"
+            >
+              <TestTube2 className="w-6 h-6" strokeWidth={1.75} />
+            </div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
               Результатів аналізів ще немає
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              Додайте результати крові, сечі, білірубіну чи УЗД разом із фото бланку — вони також потраплять у PDF-звіт для педіатра.
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[270px]">
+              Зберігайте результати крові, сечі, білірубіну чи УЗД разом із фото бланку — вони автоматично потраплять у PDF-звіт.
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                onAddLabTest();
+              }}
+              className="mt-4 min-h-[42px] px-4 rounded-xl bg-teal-600 hover:bg-teal-500 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-all duration-150 active:scale-[0.96] shadow-sm shadow-teal-500/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={2.2} />
+              <span>Додати перший аналіз</span>
+            </button>
           </div>
         ) : (
           <div className="space-y-2.5">
