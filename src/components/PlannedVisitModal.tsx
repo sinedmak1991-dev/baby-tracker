@@ -24,6 +24,7 @@ export interface PlannedVisitPayload {
 interface PlannedVisitModalProps {
   isOpen: boolean;
   editingVisit?: PlannedVisit | null;
+  prefill?: Partial<PlannedVisitPayload> | null;
   isSaving: boolean;
   onClose: () => void;
   onSave: (payload: PlannedVisitPayload, editingId?: string) => void;
@@ -90,6 +91,7 @@ function combineDateAndTime(dateIso: string, timeHm: string): number | null {
 export const PlannedVisitModal: React.FC<PlannedVisitModalProps> = ({
   isOpen,
   editingVisit,
+  prefill,
   isSaving,
   onClose,
   onSave,
@@ -112,6 +114,16 @@ export const PlannedVisitModal: React.FC<PlannedVisitModalProps> = ({
       setTitle(editingVisit.title);
       setDateInput(formatIsoDateLocal(editingVisit.scheduledAt));
       setTimeInput(formatTimeInputLocal(editingVisit.scheduledAt));
+    } else if (prefill) {
+      setCategory(prefill.category ?? 'pediatrician');
+      setTitle(prefill.title ?? '');
+      if (typeof prefill.scheduledAt === 'number' && Number.isFinite(prefill.scheduledAt)) {
+        setDateInput(formatIsoDateLocal(prefill.scheduledAt));
+        setTimeInput(formatTimeInputLocal(prefill.scheduledAt));
+      } else {
+        setDateInput(getDefaultDateIso());
+        setTimeInput('10:00');
+      }
     } else {
       setCategory('pediatrician');
       setTitle('');
@@ -125,7 +137,7 @@ export const PlannedVisitModal: React.FC<PlannedVisitModalProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, editingVisit]);
+  }, [isOpen, editingVisit, prefill]);
 
   if (!isOpen) return null;
 

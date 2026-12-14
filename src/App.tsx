@@ -29,6 +29,11 @@ import {
 import { downloadVisitIcs, formatVisitHistorySummary } from './utils/calendar';
 import { downloadJsonBackup, getLastBackupTimestamp } from './utils/export';
 import {
+  getSavedCompletedMozIds,
+  sanitizeCompletedMozIds,
+  saveCompletedMozIdsLocal,
+} from './utils/mozSchedule';
+import {
   applyThemeToDocument,
   getSavedTheme,
   type AppThemeId,
@@ -41,6 +46,7 @@ import { QuickCareCard, type InstantCareType } from './components/QuickCareCard'
 import { UpcomingVisitsCard } from './components/UpcomingVisitsCard';
 import { HistoryFeed } from './components/HistoryFeed';
 import { StatsView } from './components/StatsView';
+import { MedicalCardView } from './components/MedicalCardView';
 import { BottomNav, type AppTab } from './components/BottomNav';
 import { BottleModal } from './components/BottleModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -92,6 +98,9 @@ export default function App() {
   const [birthDate, setBirthDate] = useState<string | null>(() =>
     getSavedBirthDate()
   );
+  const [completedMozIds, setCompletedMozIds] = useState<string[]>(() =>
+    getSavedCompletedMozIds()
+  );
 
   const [isBottleOpen, setIsBottleOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -101,6 +110,8 @@ export default function App() {
   const [completingLabVisit, setCompletingLabVisit] = useState<PlannedVisit | null>(null);
   const [isPlannedVisitModalOpen, setIsPlannedVisitModalOpen] = useState(false);
   const [editingVisit, setEditingVisit] = useState<PlannedVisit | null>(null);
+  const [plannedVisitPrefill, setPlannedVisitPrefill] =
+    useState<Partial<PlannedVisitPayload> | null>(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<PhotoLightboxData | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() =>
     getLastBackupTimestamp()
@@ -210,6 +221,11 @@ export default function App() {
             saveBirthDateLocal(remoteSettings.birthDate);
           }
         }
+        if (remoteSettings?.completedMozIds !== undefined) {
+          const sanitized = sanitizeCompletedMozIds(remoteSettings.completedMozIds);
+          setCompletedMozIds(sanitized);
+          saveCompletedMozIdsLocal(sanitized);
+        }
       },
       (err) => {
         console.error('Firestore sync error:', err);
@@ -233,6 +249,13 @@ export default function App() {
     () => calculateBabyAge(birthDate, todayDayStart)?.shortLabel ?? null,
     [birthDate, todayDayStart]
   );
+
+  const hasUrgentVisit = useMemo(() => {
+    const tomorrowEnd = todayDayStart + 2 * 86_400_000 - 1;
+    return plannedVisits.some(
+      (v) => !v.completed && v.scheduledAt <= tomorrowEnd
+    );
+  }, [plannedVisits, todayDayStart]);
 
   const activeSleeps = useMemo(
     () => events.filter((ev) => ev.type === 'sleep' && ev.endTime === null),
@@ -637,6 +660,7 @@ export default function App() {
   const handleClosePlannedVisitModal = useCallback(() => {
     setIsPlannedVisitModalOpen(false);
     setEditingVisit(null);
+    setPlannedVisitPrefill(null);
   }, []);
   const handleCloseLightbox = useCallback(() => setLightboxPhoto(null), []);
 
@@ -646,20 +670,44 @@ export default function App() {
     setIsLabModalOpen(true);
   }, []);
 
-  const handleOpenNewPlannedVisit = useCallback(() => {
-    setEditingVisit(null);
-    setIsPlannedVisitModalOpen(true);
-  }, []);
+  const handleOpenNewPlannedVisit = useCallback(
+    (prefill?: Partial<PlannedVisitPayload>) => {
+      setEditingVisit(null);
+      setPlannedVisitPrefill(prefill ?? null);
+      setIsPlannedVisitModalOpen(true);
+    },
+    []
+  );
 
   const handleEditPlannedVisit = useCallback((visit: PlannedVisit) => {
+    setPlannedVisitPrefill(null);
     setEditingVisit(visit);
     setIsPlannedVisitModalOpen(true);
   }, []);
+
+  const handleToggleMozItem = useCallback(
+    (milestoneId: string) => {
+      setCompletedMozIds((prev) => {
+        const exists = prev.includes(milestoneId);
+        const next = exists
+          ? prev.filter((id) => id !== milestoneId)
+          : [...prev, milestoneId];
+        saveCompletedMozIdsLocal(next);
+        enqueueWrite(
+          saveAppSettings({ completedMozIds: next }),
+          'МОЗ schedule sync error'
+        );
+        return next;
+      });
+    },
+    [enqueueWrite]
+  );
 
   const handleSavePlannedVisit = useCallback(
     (payload: PlannedVisitPayload, editingId?: string) => {
       setIsPlannedVisitModalOpen(false);
       setEditingVisit(null);
+      setPlannedVisitPrefill(null);
 
       if (editingId) {
         enqueueWrite(
@@ -873,6 +921,15 @@ export default function App() {
       <main className="mx-auto max-w-[480px] px-4 pt-4 pb-4 space-y-4">
         {activeTab === 'tracker' ? (
           <>
+            <UpcomingVisitsCard
+              visits={plannedVisits}
+              nowMs={nowMs}
+              onOpenMedicalTab={() => {
+                setActiveTab('medical');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+
             <StatsStrip
               todaySleepMs={todaySleepMs}
               todaySleepCount={todaySleepCount}
@@ -909,18 +966,6 @@ export default function App() {
               onSaveMedicine={handleSaveMedicine}
               onSaveTemperature={handleSaveTemperature}
               onSaveNote={handleSaveNote}
-              onOpenLabTest={handleOpenNewLabTest}
-              onOpenPlannedVisit={handleOpenNewPlannedVisit}
-            />
-
-            <UpcomingVisitsCard
-              visits={plannedVisits}
-              nowMs={nowMs}
-              onAddVisit={handleOpenNewPlannedVisit}
-              onEditVisit={handleEditPlannedVisit}
-              onDeleteVisit={handleDeletePlannedVisit}
-              onExportIcs={handleExportVisitIcs}
-              onCompleteVisit={handleCompletePlannedVisit}
             />
 
             <HistoryFeed
@@ -932,7 +977,7 @@ export default function App() {
               onViewPhoto={handleViewLabPhoto}
             />
           </>
-        ) : (
+        ) : activeTab === 'stats' ? (
           <StatsView
             events={events}
             growthRecords={growthRecords}
@@ -946,11 +991,31 @@ export default function App() {
             onDeleteGrowth={handleDeleteGrowth}
             onNotify={showToast}
           />
+        ) : (
+          <MedicalCardView
+            events={events}
+            plannedVisits={plannedVisits}
+            birthDate={birthDate}
+            completedMozIds={completedMozIds}
+            nowMs={nowMs}
+            onAddLabTest={handleOpenNewLabTest}
+            onAddPlannedVisit={handleOpenNewPlannedVisit}
+            onEditPlannedVisit={handleEditPlannedVisit}
+            onDeletePlannedVisit={handleDeletePlannedVisit}
+            onExportVisitIcs={handleExportVisitIcs}
+            onCompletePlannedVisit={handleCompletePlannedVisit}
+            onToggleMozItem={handleToggleMozItem}
+            onEditLabEvent={handleEditEvent}
+            onDeleteLabEvent={(ev) => setDeletingEvent(ev)}
+            onViewLabPhoto={handleViewLabPhoto}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+          />
         )}
       </main>
 
       <BottomNav
         activeTab={activeTab}
+        hasUrgentVisit={hasUrgentVisit}
         onChangeTab={(tab) => {
           setActiveTab(tab);
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1008,6 +1073,7 @@ export default function App() {
       <PlannedVisitModal
         isOpen={isPlannedVisitModalOpen}
         editingVisit={editingVisit}
+        prefill={plannedVisitPrefill}
         isSaving={isSaving}
         onClose={handleClosePlannedVisitModal}
         onSave={handleSavePlannedVisit}

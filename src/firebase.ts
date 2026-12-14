@@ -17,6 +17,7 @@ import {
   deleteDoc,
   setDoc,
   doc,
+  setLogLevel,
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
@@ -42,6 +43,10 @@ export const COLLECTION_NAME = 'family_7392_secret';
 const SETTINGS_DOC_ID = '_app_settings';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
+// Silence noisy SDK-level transient reconnect console.error logs;
+// app-level sync status and real errors are surfaced via onSnapshot error callbacks & Header status.
+setLogLevel('silent');
+
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 function createFirestore(): Firestore {
@@ -50,7 +55,7 @@ function createFirestore(): Firestore {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
-      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
     });
   } catch {
     try {
@@ -58,7 +63,7 @@ function createFirestore(): Firestore {
         localCache: persistentLocalCache({
           tabManager: persistentSingleTabManager({ forceOwnership: true }),
         }),
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
       });
     } catch {
       return getFirestore(app);
@@ -134,6 +139,7 @@ export interface SubscriptionMeta {
 export interface RemoteAppSettings {
   wakeWindowMinutes?: number;
   birthDate?: string | null;
+  completedMozIds?: string[];
 }
 
 export function subscribeToEvents(
@@ -464,6 +470,11 @@ export function subscribeToEvents(
         } else if (data.birthDate === null) {
           next.birthDate = null;
         }
+        if (Array.isArray(data.completedMozIds)) {
+          next.completedMozIds = data.completedMozIds.filter(
+            (item): item is string => typeof item === 'string'
+          );
+        }
         latestSettings = next;
       }
       if (hasEventsSnapshot) {
@@ -538,6 +549,7 @@ export function subscribeToEvents(
 export async function saveAppSettings(updates: {
   wakeWindowMinutes?: number;
   birthDate?: string | null;
+  completedMozIds?: string[];
 }): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, SETTINGS_DOC_ID);
   const payload: Record<string, unknown> = {
@@ -549,6 +561,9 @@ export async function saveAppSettings(updates: {
   }
   if (updates.birthDate !== undefined) {
     payload.birthDate = updates.birthDate ? updates.birthDate.trim() : null;
+  }
+  if (Array.isArray(updates.completedMozIds)) {
+    payload.completedMozIds = updates.completedMozIds;
   }
   await setDoc(docRef, payload, { merge: true });
 }

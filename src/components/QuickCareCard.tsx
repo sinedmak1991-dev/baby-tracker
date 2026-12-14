@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bath,
-  CalendarPlus,
   CircleDot,
   Droplet,
   Droplets,
   FileText,
   Pill,
-  TestTube2,
   Thermometer,
   Waves,
   type LucideIcon,
@@ -29,8 +27,6 @@ interface QuickCareCardProps {
   onSaveMedicine: (details?: string) => Promise<boolean>;
   onSaveTemperature: (temperatureC?: number) => Promise<boolean>;
   onSaveNote: (noteText: string) => Promise<boolean>;
-  onOpenLabTest: () => void;
-  onOpenPlannedVisit: () => void;
 }
 
 interface CareButtonItem {
@@ -52,8 +48,6 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   onSaveMedicine,
   onSaveTemperature,
   onSaveNote,
-  onOpenLabTest,
-  onOpenPlannedVisit,
 }) => {
   const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [vitaminsText, setVitaminsText] = useState('');
@@ -293,61 +287,6 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
             </button>
           );
         })}
-      </div>
-
-      {/* Secondary medical quick actions: Lab Tests & Planned Visits */}
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => {
-            triggerHaptic(15);
-            if (activePanel) closePanel();
-            onOpenLabTest();
-          }}
-          className="min-h-[56px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer text-left"
-        >
-          <span
-            aria-hidden="true"
-            className="w-9 h-9 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0"
-          >
-            <TestTube2 className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0">
-            <span className="block text-xs sm:text-[13px] font-semibold leading-tight truncate">
-              Аналізи
-            </span>
-            <span className="block text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
-              Результат і фото
-            </span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={() => {
-            triggerHaptic(15);
-            if (activePanel) closePanel();
-            onOpenPlannedVisit();
-          }}
-          className="min-h-[56px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer text-left"
-        >
-          <span
-            aria-hidden="true"
-            className="w-9 h-9 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0"
-          >
-            <CalendarPlus className="w-[18px] h-[18px]" strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0">
-            <span className="block text-xs sm:text-[13px] font-semibold leading-tight truncate">
-              Візит / План
-            </span>
-            <span className="block text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
-              Лікар, щеплення
-            </span>
-          </div>
-        </button>
       </div>
 
       {/* Inline expandable panel for Vitamins */}
