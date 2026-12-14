@@ -123,6 +123,10 @@ export function fromDateTimeLocalValue(value: string): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+export function formatBottleUnit(unit?: 'ml' | 'g'): string {
+  return unit === 'g' ? 'г' : 'мл';
+}
+
 export function getEventLabel(event: BabyEvent): string {
   switch (event.type) {
     case 'sleep':
@@ -136,15 +140,17 @@ export function getEventLabel(event: BabyEvent): string {
         ? 'Годування · Права грудь (триває)'
         : 'Годування · Права грудь';
     case 'feed_bottle':
-      return event.amountMl ? `Пляшечка · ${event.amountMl} мл` : 'Пляшечка';
+      return event.amountMl
+        ? `Пляшечка: ${event.amountMl} ${formatBottleUnit(event.unit)}`
+        : 'Пляшечка';
     case 'diaper_wet':
       return 'Підгузок · Мокрий';
     case 'diaper_dirty':
       return 'Підгузок · Брудний';
     case 'vitamin_d':
-      return 'Вітамін D';
+      return event.noteText ? `Вітаміни: ${event.noteText}` : 'Вітаміни';
     case 'medicine':
-      return 'Ліки / Коліки';
+      return event.noteText ? `Ліки: ${event.noteText}` : 'Ліки';
     case 'spit_up':
       return 'Зригування';
     case 'bath':

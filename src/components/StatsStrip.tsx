@@ -1,6 +1,11 @@
 import React from 'react';
 import type { BabyEvent } from '../types';
-import { formatClockTime, formatDurationUk, formatElapsedUk } from '../utils/time';
+import {
+  formatBottleUnit,
+  formatClockTime,
+  formatDurationUk,
+  formatElapsedUk,
+} from '../utils/time';
 
 interface StatsStripProps {
   todaySleepMs: number;
@@ -54,7 +59,9 @@ export const StatsStrip: React.FC<StatsStripProps> = ({
     if (lastFeed.type === 'feed_left') return `Ліва · ${timeStr}`;
     if (lastFeed.type === 'feed_right') return `Права · ${timeStr}`;
     if (lastFeed.type === 'feed_bottle') {
-      return lastFeed.amountMl ? `${lastFeed.amountMl} мл · ${timeStr}` : `Пляшечка · ${timeStr}`;
+      return lastFeed.amountMl
+        ? `${lastFeed.amountMl} ${formatBottleUnit(lastFeed.unit)} · ${timeStr}`
+        : `Пляшечка · ${timeStr}`;
     }
     return timeStr;
   })();

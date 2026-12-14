@@ -6,9 +6,9 @@ import {
   subscribeToEvents,
   updateBabyEvent,
 } from './firebase';
-import type { BabyEvent, SyncStatus } from './types';
+import type { BabyEvent, BottleUnit, SyncStatus } from './types';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { calculateTodaySleepMs, getStartOfDay } from './utils/time';
+import { calculateTodaySleepMs, formatBottleUnit, getStartOfDay } from './utils/time';
 import { Header } from './components/Header';
 import { StatsStrip } from './components/StatsStrip';
 import { SleepCard } from './components/SleepCard';
@@ -282,7 +282,7 @@ export default function App() {
     }
   };
 
-  const handleSaveBottle = async (amountMl: number) => {
+  const handleSaveBottle = async (amountMl: number, unit: BottleUnit) => {
     if (isSaving) return;
     setIsSaving(true);
     try {
@@ -290,10 +290,11 @@ export default function App() {
         type: 'feed_bottle',
         startTime: Date.now(),
         amountMl,
+        unit,
       });
       setIsBottleOpen(false);
       setNowMs(Date.now());
-      showToast(`Записано: Пляшечка ${amountMl} мл`);
+      showToast(`Пляшечка: ${amountMl} ${formatBottleUnit(unit)}`);
     } catch (err) {
       console.error('Bottle write error:', err);
       setSyncStatus('error');
@@ -315,8 +316,6 @@ export default function App() {
       const toastMap: Record<InstantCareType, string> = {
         diaper_wet: 'Записано: Мокрий підгузок',
         diaper_dirty: 'Записано: Брудний підгузок',
-        vitamin_d: 'Записано: Вітамін D',
-        medicine: 'Записано: Ліки / Коліки',
         spit_up: 'Записано: Зригування',
         bath: 'Записано: Купання',
       };
@@ -325,6 +324,52 @@ export default function App() {
       console.error('Care write error:', err);
       setSyncStatus('error');
       showToast('Помилка збереження');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveVitamins = async (details?: string): Promise<boolean> => {
+    if (isSaving) return false;
+    setIsSaving(true);
+    try {
+      const trimmed = details?.trim();
+      await addBabyEvent({
+        type: 'vitamin_d',
+        startTime: Date.now(),
+        ...(trimmed ? { noteText: trimmed } : {}),
+      });
+      setNowMs(Date.now());
+      showToast(trimmed ? `Вітаміни: ${trimmed}` : 'Записано: Вітаміни');
+      return true;
+    } catch (err) {
+      console.error('Vitamins write error:', err);
+      setSyncStatus('error');
+      showToast('Помилка збереження');
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSaveMedicine = async (details?: string): Promise<boolean> => {
+    if (isSaving) return false;
+    setIsSaving(true);
+    try {
+      const trimmed = details?.trim();
+      await addBabyEvent({
+        type: 'medicine',
+        startTime: Date.now(),
+        ...(trimmed ? { noteText: trimmed } : {}),
+      });
+      setNowMs(Date.now());
+      showToast(trimmed ? `Ліки: ${trimmed}` : 'Записано: Ліки');
+      return true;
+    } catch (err) {
+      console.error('Medicine write error:', err);
+      setSyncStatus('error');
+      showToast('Помилка збереження');
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -398,7 +443,10 @@ export default function App() {
   const handleSaveEdit = async (
     id: string,
     updates: Partial<
-      Pick<BabyEvent, 'startTime' | 'endTime' | 'amountMl' | 'temperatureC' | 'noteText'>
+      Pick<
+        BabyEvent,
+        'startTime' | 'endTime' | 'amountMl' | 'unit' | 'temperatureC' | 'noteText'
+      >
     >
   ) => {
     if (isSaving) return;
@@ -431,6 +479,11 @@ export default function App() {
       setIsSaving(false);
     }
   };
+
+  const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
+  const handleCloseBottle = useCallback(() => setIsBottleOpen(false), []);
+  const handleCloseEdit = useCallback(() => setEditingEvent(null), []);
+  const handleCloseDelete = useCallback(() => setDeletingEvent(null), []);
 
   return (
     <div className="min-h-dvh bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
@@ -476,6 +529,8 @@ export default function App() {
             <QuickCareCard
               isSaving={isSaving}
               onLogCare={handleLogCare}
+              onSaveVitamins={handleSaveVitamins}
+              onSaveMedicine={handleSaveMedicine}
               onSaveTemperature={handleSaveTemperature}
               onSaveNote={handleSaveNote}
             />
@@ -506,28 +561,28 @@ export default function App() {
         isOpen={isSettingsOpen}
         wakeWindowMinutes={wakeWindowMinutes}
         isSaving={isSaving}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={handleCloseSettings}
         onSave={handleSaveWakeWindow}
       />
 
       <BottleModal
         isOpen={isBottleOpen}
         isSaving={isSaving}
-        onClose={() => setIsBottleOpen(false)}
+        onClose={handleCloseBottle}
         onSave={handleSaveBottle}
       />
 
       <EditEventModal
         event={editingEvent}
         isSaving={isSaving}
-        onClose={() => setEditingEvent(null)}
+        onClose={handleCloseEdit}
         onSave={handleSaveEdit}
       />
 
       <DeleteConfirmModal
         event={deletingEvent}
         isDeleting={isSaving}
-        onClose={() => setDeletingEvent(null)}
+        onClose={handleCloseDelete}
         onConfirm={handleConfirmDelete}
       />
 

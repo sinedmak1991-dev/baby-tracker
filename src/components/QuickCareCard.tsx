@@ -3,12 +3,16 @@ import type { EventType } from '../types';
 
 export type InstantCareType = Extract<
   EventType,
-  'diaper_wet' | 'diaper_dirty' | 'vitamin_d' | 'medicine' | 'spit_up' | 'bath'
+  'diaper_wet' | 'diaper_dirty' | 'spit_up' | 'bath'
 >;
+
+type ActivePanel = 'vitamins' | 'medicine' | 'temperature' | 'note' | null;
 
 interface QuickCareCardProps {
   isSaving: boolean;
   onLogCare: (type: InstantCareType) => void;
+  onSaveVitamins: (details?: string) => Promise<boolean>;
+  onSaveMedicine: (details?: string) => Promise<boolean>;
   onSaveTemperature: (temperatureC?: number) => Promise<boolean>;
   onSaveNote: (noteText: string) => Promise<boolean>;
 }
@@ -27,15 +31,21 @@ const TEMP_PRESETS = ['36.6', '36.8', '37.0', '37.2', '37.5', '38.0'];
 export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   isSaving,
   onLogCare,
+  onSaveVitamins,
+  onSaveMedicine,
   onSaveTemperature,
   onSaveNote,
 }) => {
-  const [activePanel, setActivePanel] = useState<'note' | 'temperature' | null>(null);
+  const [activePanel, setActivePanel] = useState<ActivePanel>(null);
+  const [vitaminsText, setVitaminsText] = useState('');
+  const [medicineText, setMedicineText] = useState('');
   const [noteText, setNoteText] = useState('');
   const [tempText, setTempText] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const vitaminsInputRef = useRef<HTMLInputElement | null>(null);
+  const medicineInputRef = useRef<HTMLInputElement | null>(null);
   const noteInputRef = useRef<HTMLInputElement | null>(null);
   const tempInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -43,7 +53,11 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     if (!activePanel) return;
 
     const focusTimer = window.setTimeout(() => {
-      if (activePanel === 'note') {
+      if (activePanel === 'vitamins') {
+        vitaminsInputRef.current?.focus();
+      } else if (activePanel === 'medicine') {
+        medicineInputRef.current?.focus();
+      } else if (activePanel === 'note') {
         noteInputRef.current?.focus();
       } else {
         tempInputRef.current?.focus();
@@ -56,19 +70,43 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
 
   const closePanel = () => {
     setActivePanel(null);
+    setVitaminsText('');
+    setMedicineText('');
     setNoteText('');
     setTempText('');
     setError(null);
   };
 
-  const togglePanel = (panel: 'note' | 'temperature') => {
+  const togglePanel = (panel: Exclude<ActivePanel, null>) => {
     setError(null);
     if (activePanel === panel) {
       closePanel();
     } else {
+      setVitaminsText('');
+      setMedicineText('');
       setNoteText('');
       setTempText('');
       setActivePanel(panel);
+    }
+  };
+
+  const handleVitaminsSave = async () => {
+    if (isSaving) return;
+    setError(null);
+    const trimmed = vitaminsText.trim();
+    const ok = await onSaveVitamins(trimmed || undefined);
+    if (ok) {
+      closePanel();
+    }
+  };
+
+  const handleMedicineSave = async () => {
+    if (isSaving) return;
+    setError(null);
+    const trimmed = medicineText.trim();
+    const ok = await onSaveMedicine(trimmed || undefined);
+    if (ok) {
+      closePanel();
     }
   };
 
@@ -138,21 +176,16 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     {
       key: 'vitamin_d',
       emoji: '💧',
-      title: 'Вітамін D',
-      onClick: () => {
-        if (activePanel) closePanel();
-        onLogCare('vitamin_d');
-      },
+      title: 'Вітаміни',
+      isActive: activePanel === 'vitamins',
+      onClick: () => togglePanel('vitamins'),
     },
     {
       key: 'medicine',
       emoji: '💊',
-      title: 'Ліки /',
-      subtitle: 'Коліки',
-      onClick: () => {
-        if (activePanel) closePanel();
-        onLogCare('medicine');
-      },
+      title: 'Ліки',
+      isActive: activePanel === 'medicine',
+      onClick: () => togglePanel('medicine'),
     },
     {
       key: 'spit_up',
@@ -225,6 +258,118 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           </button>
         ))}
       </div>
+
+      {/* Inline expandable panel for Vitamins */}
+      {activePanel === 'vitamins' && (
+        <div
+          ref={panelRef}
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+        >
+          <div className="space-y-3">
+            <label
+              htmlFor="inline-vitamins-input"
+              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              💧 Вітаміни
+            </label>
+            <input
+              ref={vitaminsInputRef}
+              id="inline-vitamins-input"
+              type="text"
+              autoFocus
+              enterKeyHint="done"
+              maxLength={200}
+              placeholder="Які вітаміни та дозування? (напр., Вітамін D3 1000 МО)"
+              value={vitaminsText}
+              onChange={(e) => {
+                setVitaminsText(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleVitaminsSave();
+                }
+              }}
+              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={handleVitaminsSave}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Зберегти
+              </button>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={closePanel}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Скасувати
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Inline expandable panel for Medicine */}
+      {activePanel === 'medicine' && (
+        <div
+          ref={panelRef}
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+        >
+          <div className="space-y-3">
+            <label
+              htmlFor="inline-medicine-input"
+              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              💊 Ліки
+            </label>
+            <input
+              ref={medicineInputRef}
+              id="inline-medicine-input"
+              type="text"
+              autoFocus
+              enterKeyHint="done"
+              maxLength={200}
+              placeholder="Які ліки та дозування? (напр., Еспумізан 25 кр.)"
+              value={medicineText}
+              onChange={(e) => {
+                setMedicineText(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleMedicineSave();
+                }
+              }}
+              className="w-full min-h-[48px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={handleMedicineSave}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Зберегти
+              </button>
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={closePanel}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+              >
+                Скасувати
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Inline expandable panel for Note */}
       {activePanel === 'note' && (

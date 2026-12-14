@@ -83,7 +83,10 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
 
   const feedDetails: string[] = [];
   if (summary.totalBottleMl > 0) {
-    feedDetails.push(`${summary.totalBottleMl} мл пляшечка`);
+    feedDetails.push(`${summary.totalBottleMl} мл`);
+  }
+  if (summary.totalBottleG > 0) {
+    feedDetails.push(`${summary.totalBottleG} г`);
   }
   if (summary.avgFeedIntervalMs !== null) {
     feedDetails.push(`інтервал ${formatDurationUk(summary.avgFeedIntervalMs)}`);

@@ -12,6 +12,7 @@ export interface DailySummary {
   breastFeedCount: number;
   bottleFeedCount: number;
   totalBottleMl: number;
+  totalBottleG: number;
   avgFeedIntervalMs: number | null;
   wetDiaperCount: number;
   dirtyDiaperCount: number;
@@ -149,12 +150,17 @@ export function calculateDailySummary(
   let breastFeedCount = 0;
   let bottleFeedCount = 0;
   let totalBottleMl = 0;
+  let totalBottleG = 0;
 
   for (const feed of dayFeedings) {
     if (feed.type === 'feed_bottle') {
       bottleFeedCount += 1;
       if (typeof feed.amountMl === 'number') {
-        totalBottleMl += feed.amountMl;
+        if (feed.unit === 'g') {
+          totalBottleG += feed.amountMl;
+        } else {
+          totalBottleMl += feed.amountMl;
+        }
       }
     } else {
       breastFeedCount += 1;
@@ -191,6 +197,7 @@ export function calculateDailySummary(
     breastFeedCount,
     bottleFeedCount,
     totalBottleMl,
+    totalBottleG,
     avgFeedIntervalMs,
     wetDiaperCount,
     dirtyDiaperCount,

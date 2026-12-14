@@ -222,7 +222,11 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
                         <div className="min-w-0">
                           <p
                             className={`text-sm font-semibold text-slate-900 dark:text-slate-100 ${
-                              ev.type === 'note' ? 'line-clamp-2 leading-snug' : 'truncate'
+                              ev.type === 'note' ||
+                              ev.type === 'medicine' ||
+                              ev.type === 'vitamin_d'
+                                ? 'line-clamp-2 leading-snug'
+                                : 'truncate'
                             }`}
                           >
                             {getEventLabel(ev)}

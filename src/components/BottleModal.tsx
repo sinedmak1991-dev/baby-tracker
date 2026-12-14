@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import type { BottleUnit } from '../types';
+import { formatBottleUnit } from '../utils/time';
 
 interface BottleModalProps {
   isOpen: boolean;
   isSaving: boolean;
   onClose: () => void;
-  onSave: (amountMl: number) => void;
+  onSave: (amount: number, unit: BottleUnit) => void;
 }
 
-const PRESET_AMOUNTS = [60, 90, 120, 150, 180];
+const PRESET_AMOUNTS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150];
 
 export const BottleModal: React.FC<BottleModalProps> = ({
   isOpen,
@@ -16,51 +19,71 @@ export const BottleModal: React.FC<BottleModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [selected, setSelected] = useState<number>(120);
-  const [customValue, setCustomValue] = useState<string>('');
+  const [customMl, setCustomMl] = useState<string>('');
+  const [unit, setUnit] = useState<BottleUnit>('ml');
   const [error, setError] = useState<string | null>(null);
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
-    setSelected(120);
-    setCustomValue('');
-    setError(null);
-
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setCustomMl('');
+        setError(null);
+        onCloseRef.current();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const activeAmount = customValue.trim() !== '' ? Number(customValue) : selected;
+  const unitLabel = formatBottleUnit(unit);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!Number.isFinite(activeAmount) || activeAmount < 5 || activeAmount > 500) {
-      setError('Введіть об’єм від 5 до 500 мл');
+  const handleClose = () => {
+    setCustomMl('');
+    setError(null);
+    onClose();
+  };
+
+  const handlePresetTap = (amount: number) => {
+    if (isSaving) return;
+    setCustomMl('');
+    setError(null);
+    onSave(amount, unit);
+  };
+
+  const handleCustomSave = () => {
+    if (isSaving) return;
+    const parsed = Number(customMl.trim());
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 500) {
+      setError(`Введіть число від 1 до 500 ${unitLabel}`);
       return;
     }
     setError(null);
-    onSave(Math.round(activeAmount));
+    setCustomMl('');
+    onSave(Math.round(parsed), unit);
   };
 
-  return (
+  const canSaveCustom = customMl.trim() !== '' && !isSaving;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/65 backdrop-blur-sm"
+      onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="bottle-modal-title"
     >
       <div
-        className="w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1e293b] border-t sm:border border-slate-200/80 dark:border-slate-700/60 px-5 pt-3 pb-safe shadow-2xl"
+        className="my-auto w-full max-w-[440px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-4 sm:hidden" />
-
         <div className="flex items-center justify-between gap-3 mb-4">
           <h3
             id="bottle-modal-title"
@@ -70,94 +93,109 @@ export const BottleModal: React.FC<BottleModalProps> = ({
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Закрити"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 transition"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">
-            Швидкий вибір об’єму
+        {/* Unit selector + 1-tap instant preset grid */}
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Натисніть для миттєвого запису
           </p>
-          <div className="grid grid-cols-5 gap-2">
-            {PRESET_AMOUNTS.map((ml) => {
-              const isSelected = customValue.trim() === '' && selected === ml;
-              return (
-                <button
-                  key={ml}
-                  type="button"
-                  onClick={() => {
-                    setSelected(ml);
-                    setCustomValue('');
-                    setError(null);
-                  }}
-                  className={`min-h-[52px] rounded-2xl text-sm font-bold tabular-nums border active:scale-[0.96] transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-sky-600 dark:bg-sky-500 border-sky-600 dark:border-sky-400 text-white dark:text-slate-950'
-                      : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
-                  }`}
-                >
-                  {ml}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-4">
-            <label
-              htmlFor="bottle-custom-ml"
-              className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5"
-            >
-              Або введіть власне значення
-            </label>
-            <div className="relative">
-              <input
-                id="bottle-custom-ml"
-                type="number"
-                inputMode="numeric"
-                min={5}
-                max={500}
-                step={5}
-                placeholder="Наприклад, 110"
-                value={customValue}
-                onChange={(e) => {
-                  setCustomValue(e.target.value);
-                  setError(null);
-                }}
-                className="w-full min-h-[50px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 px-4 pr-12 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums"
-              />
-              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-500 dark:text-slate-400">
-                мл
-              </span>
-            </div>
-            {error && (
-              <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
-                {error}
-              </p>
-            )}
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <div
+            role="group"
+            aria-label="Одиниця виміру"
+            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/80 dark:border-slate-700/60"
+          >
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-[52px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
+              onClick={() => setUnit('ml')}
+              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                unit === 'ml'
+                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
             >
-              Скасувати
+              мл
             </button>
             <button
-              type="submit"
-              disabled={isSaving}
-              className="min-h-[52px] rounded-2xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 tabular-nums cursor-pointer"
+              type="button"
+              onClick={() => setUnit('g')}
+              className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                unit === 'g'
+                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
             >
-              Записати · {Number.isFinite(activeAmount) && activeAmount > 0 ? Math.round(activeAmount) : '—'} мл
+              г
             </button>
           </div>
-        </form>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2">
+          {PRESET_AMOUNTS.map((val) => (
+            <button
+              key={val}
+              type="button"
+              disabled={isSaving}
+              onClick={() => handlePresetTap(val)}
+              className="min-h-[48px] rounded-2xl text-sm font-bold tabular-nums border bg-slate-50 hover:bg-sky-50 hover:border-sky-300 dark:bg-[#162032] dark:hover:bg-sky-500/20 dark:hover:border-sky-400/50 border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 active:scale-[0.95] transition disabled:opacity-50 cursor-pointer"
+            >
+              {val} <span className="text-[11px] font-medium opacity-75">{unitLabel}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Separate manual input block */}
+        <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-700/60">
+          <label
+            htmlFor="bottle-custom-ml"
+            className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-2"
+          >
+            Власний об’єм
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id="bottle-custom-ml"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={500}
+              placeholder={`Інший об'єм, ${unitLabel}`}
+              value={customMl}
+              onChange={(e) => {
+                setCustomMl(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (canSaveCustom) handleCustomSave();
+                }
+              }}
+              className="flex-1 min-w-0 min-h-[50px] rounded-2xl bg-slate-50 dark:bg-[#0f172a] border border-slate-300 dark:border-slate-600 px-4 text-base font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 tabular-nums"
+            />
+            <button
+              type="button"
+              disabled={!canSaveCustom}
+              onClick={handleCustomSave}
+              className="min-h-[50px] px-5 rounded-2xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-bold active:scale-[0.97] transition disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Зберегти
+            </button>
+          </div>
+          {error && (
+            <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -138,6 +138,9 @@ export function subscribeToEvents(
           if (Number.isFinite(ml) && ml > 0) {
             event.amountMl = Math.round(ml);
           }
+          if (data.unit === 'g' || data.unit === 'ml') {
+            event.unit = data.unit;
+          }
         }
 
         if (rawType === 'temperature') {
@@ -150,9 +153,19 @@ export function subscribeToEvents(
           }
         }
 
-        if (rawType === 'note') {
-          const text = typeof data.noteText === 'string' ? data.noteText : typeof data.text === 'string' ? data.text : '';
-          event.noteText = text.trim();
+        if (rawType === 'note' || rawType === 'medicine' || rawType === 'vitamin_d') {
+          const text =
+            typeof data.noteText === 'string'
+              ? data.noteText
+              : typeof data.medicineName === 'string'
+                ? data.medicineName
+                : typeof data.text === 'string'
+                  ? data.text
+                  : '';
+          const trimmed = text.trim();
+          if (trimmed || rawType === 'note') {
+            event.noteText = trimmed;
+          }
         }
 
         parsed.push(event);
@@ -196,11 +209,18 @@ export async function addBabyEvent(
   }
   if (event.type === 'feed_bottle' && typeof event.amountMl === 'number') {
     payload.amountMl = event.amountMl;
+    if (event.unit === 'g' || event.unit === 'ml') {
+      payload.unit = event.unit;
+    }
   }
   if (event.type === 'temperature' && typeof event.temperatureC === 'number') {
     payload.temperatureC = Math.round(event.temperatureC * 10) / 10;
   }
-  if (event.type === 'note' && typeof event.noteText === 'string') {
+  if (
+    (event.type === 'note' || event.type === 'medicine' || event.type === 'vitamin_d') &&
+    typeof event.noteText === 'string' &&
+    event.noteText.trim() !== ''
+  ) {
     payload.noteText = event.noteText.trim();
   }
   const docRef = await addDoc(colRef, payload);
@@ -210,7 +230,10 @@ export async function addBabyEvent(
 export async function updateBabyEvent(
   id: string,
   updates: Partial<
-    Pick<BabyEvent, 'startTime' | 'endTime' | 'amountMl' | 'temperatureC' | 'noteText'>
+    Pick<
+      BabyEvent,
+      'startTime' | 'endTime' | 'amountMl' | 'unit' | 'temperatureC' | 'noteText'
+    >
   >
 ): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, id);
@@ -223,6 +246,9 @@ export async function updateBabyEvent(
   }
   if (typeof updates.amountMl === 'number') {
     payload.amountMl = updates.amountMl;
+  }
+  if (updates.unit === 'g' || updates.unit === 'ml') {
+    payload.unit = updates.unit;
   }
   if (updates.temperatureC !== undefined) {
     payload.temperatureC =
