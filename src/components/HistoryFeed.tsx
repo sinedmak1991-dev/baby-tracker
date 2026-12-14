@@ -14,6 +14,7 @@ interface HistoryFeedProps {
   syncStatus: SyncStatus;
   onEdit: (event: BabyEvent) => void;
   onDelete: (event: BabyEvent) => void;
+  onViewPhoto: (event: BabyEvent) => void;
 }
 
 const FILTER_TABS: { id: HistoryFilter; label: string }[] = [
@@ -21,6 +22,7 @@ const FILTER_TABS: { id: HistoryFilter; label: string }[] = [
   { id: 'sleep', label: 'Сон' },
   { id: 'feeding', label: 'Годування' },
   { id: 'care', label: 'Догляд' },
+  { id: 'labs', label: 'Аналізи' },
 ];
 
 export const HistoryFeed: React.FC<HistoryFeedProps> = ({
@@ -29,6 +31,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
   syncStatus,
   onEdit,
   onDelete,
+  onViewPhoto,
 }) => {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [visibleCount, setVisibleCount] = useState(30);
@@ -77,7 +80,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
       <div
         role="tablist"
         aria-label="Фільтр історії"
-        className="grid grid-cols-4 gap-1 p-1 rounded-2xl theme-track border mb-4"
+        className="flex items-center gap-1 p-1 rounded-2xl theme-track border mb-4"
       >
         {FILTER_TABS.map((tab) => {
           const isActive = filter === tab.id;
@@ -92,7 +95,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
                 setFilter(tab.id);
                 setVisibleCount(30);
               }}
-              className={`min-h-[38px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
+              className={`flex-auto min-h-[38px] px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                 isActive
                   ? 'bg-[var(--theme-card-solid)] text-slate-900 dark:text-slate-100 shadow-xs border border-[var(--theme-border)]'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -143,6 +146,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
                     nowMs={nowMs}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onViewPhoto={onViewPhoto}
                   />
                 ))}
               </div>

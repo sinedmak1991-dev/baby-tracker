@@ -5,10 +5,12 @@ import {
   Droplet,
   Droplets,
   FileText,
+  Image as ImageIcon,
   Milk,
   Moon,
   Pencil,
   Pill,
+  TestTube2,
   Thermometer,
   Trash2,
   Waves,
@@ -130,6 +132,21 @@ export const EventIconBadge: React.FC<{ event: BabyEvent }> = ({ event }) => {
         </div>
       );
     }
+    case 'lab_test': {
+      const isAbnormal = event.labStatus === 'abnormal';
+      return (
+        <div
+          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+            isAbnormal
+              ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
+              : 'bg-teal-500/15 text-teal-600 dark:text-teal-400'
+          }`}
+          aria-hidden="true"
+        >
+          <TestTube2 className="w-[18px] h-[18px]" strokeWidth={1.75} />
+        </div>
+      );
+    }
     case 'note':
     default:
       return (
@@ -148,6 +165,7 @@ interface EventRowProps {
   nowMs: number;
   onEdit: (event: BabyEvent) => void;
   onDelete: (event: BabyEvent) => void;
+  onViewPhoto?: (event: BabyEvent) => void;
 }
 
 export const EventRow: React.FC<EventRowProps> = ({
@@ -155,6 +173,7 @@ export const EventRow: React.FC<EventRowProps> = ({
   nowMs,
   onEdit,
   onDelete,
+  onViewPhoto,
 }) => {
   const isTimed =
     event.type === 'sleep' ||
@@ -176,58 +195,102 @@ export const EventRow: React.FC<EventRowProps> = ({
           <EventIconBadge event={event} />
         </div>
         <div className="min-w-0 flex-1 pt-0.5">
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words whitespace-normal leading-snug">
-            {getEventLabel(event)}
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {isTimed ? (
-              isOngoing ? (
-                <>
-                  <span className="font-mono">з {formatClockTime(event.startTime)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    className={`font-medium ${
-                      event.type === 'sleep'
-                        ? 'text-indigo-600 dark:text-indigo-300'
-                        : 'text-sky-600 dark:text-sky-300'
-                    }`}
-                  >
-                    {event.type === 'sleep'
-                      ? formatDurationUk(durationMs ?? 0)
-                      : formatFeedingDurationUk(durationMs ?? 0)}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="font-mono">
-                    {formatClockTime(event.startTime)}–{formatClockTime(event.endTime!)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-medium text-slate-700 dark:text-slate-300">
-                    {event.type === 'sleep'
-                      ? formatDurationUk(durationMs ?? 0)
-                      : formatFeedingDurationUk(durationMs ?? 0)}
-                  </span>
-                </>
-              )
-            ) : durationMs !== null ? (
-              <>
-                <span className="font-mono">{formatClockTime(event.startTime)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-medium text-slate-700 dark:text-slate-300">
-                  {formatFeedingDurationUk(durationMs)}
+          {event.type === 'lab_test' ? (
+            <>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words whitespace-normal leading-snug">
+                  {event.labTitle || 'Аналіз'}
+                </p>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold leading-none border ${
+                    event.labStatus === 'abnormal'
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+                  }`}
+                >
+                  {event.labStatus === 'abnormal' ? 'Відхилення' : 'Норма'}
                 </span>
-              </>
-            ) : event.type === 'note' ? (
-              <>
+              </div>
+
+              {event.noteText && (
+                <p className="mt-1 text-xs text-slate-700 dark:text-slate-300 break-words whitespace-normal leading-snug">
+                  {event.noteText}
+                </p>
+              )}
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 <span className="font-mono">{formatClockTime(event.startTime)}</span>
-                <span aria-hidden="true">·</span>
-                <span>Нотатка</span>
-              </>
-            ) : (
-              <span className="font-mono">{formatClockTime(event.startTime)}</span>
-            )}
-          </div>
+                {event.labPhotoDataUrl && onViewPhoto && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(12);
+                      onViewPhoto(event);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg theme-surface-interactive border text-[11px] font-semibold text-teal-700 dark:text-teal-300 active:scale-95 transition cursor-pointer"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>Фото бланку</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words whitespace-normal leading-snug">
+                {getEventLabel(event)}
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {isTimed ? (
+                  isOngoing ? (
+                    <>
+                      <span className="font-mono">з {formatClockTime(event.startTime)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={`font-medium ${
+                          event.type === 'sleep'
+                            ? 'text-indigo-600 dark:text-indigo-300'
+                            : 'text-sky-600 dark:text-sky-300'
+                        }`}
+                      >
+                        {event.type === 'sleep'
+                          ? formatDurationUk(durationMs ?? 0)
+                          : formatFeedingDurationUk(durationMs ?? 0)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mono">
+                        {formatClockTime(event.startTime)}–{formatClockTime(event.endTime!)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                        {event.type === 'sleep'
+                          ? formatDurationUk(durationMs ?? 0)
+                          : formatFeedingDurationUk(durationMs ?? 0)}
+                      </span>
+                    </>
+                  )
+                ) : durationMs !== null ? (
+                  <>
+                    <span className="font-mono">{formatClockTime(event.startTime)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                      {formatFeedingDurationUk(durationMs)}
+                    </span>
+                  </>
+                ) : event.type === 'note' ? (
+                  <>
+                    <span className="font-mono">{formatClockTime(event.startTime)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Нотатка</span>
+                  </>
+                ) : (
+                  <span className="font-mono">{formatClockTime(event.startTime)}</span>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

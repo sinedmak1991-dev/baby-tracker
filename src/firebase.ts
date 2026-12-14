@@ -20,7 +20,7 @@ import {
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
-import type { BabyEvent, EventType, GrowthRecord } from './types';
+import type { BabyEvent, EventType, GrowthRecord, LabTestStatus } from './types';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyATNHzsOBnkY4FCx-3uwpiM8IoLWgLm4Js',
@@ -88,6 +88,7 @@ const VALID_TYPES = new Set<EventType>([
   'bath',
   'temperature',
   'note',
+  'lab_test',
 ]);
 
 function toMillis(val: unknown): number | null {
@@ -140,21 +141,73 @@ export function subscribeToEvents(
   // Separate real-time listener for all anthropometry/growth records (not limited to 30 days)
   const growthQuery = query(colRef, where('type', '==', 'growth'));
 
-  let latestEvents: BabyEvent[] = [];
+  // Separate real-time listener for all lab test records (not limited to 30 days so older tests stay accessible)
+  const labTestsQuery = query(colRef, where('type', '==', 'lab_test'));
+
+  let latestRecentEvents: BabyEvent[] = [];
+  let latestLabTests: BabyEvent[] = [];
   let latestGrowth: GrowthRecord[] = [];
   let latestSettings: RemoteAppSettings | undefined;
   let hasEventsSnapshot = false;
   let eventsPendingWrites = false;
+  let labTestsPendingWrites = false;
   let settingsPendingWrites = false;
   let growthPendingWrites = false;
   let eventsFromCache = false;
 
+  const parseLabTestDoc = (docId: string, data: Record<string, unknown>): BabyEvent | null => {
+    const startTime =
+      toMillis(data.startTime) ??
+      toMillis(data.timestamp) ??
+      toMillis(data.createdAt);
+    if (startTime === null) return null;
+
+    const labStatus: LabTestStatus =
+      data.labStatus === 'abnormal' ? 'abnormal' : 'normal';
+    const rawTitle = typeof data.labTitle === 'string' ? data.labTitle.trim() : '';
+    const rawNote = typeof data.noteText === 'string' ? data.noteText.trim() : '';
+    const rawPhoto =
+      typeof data.labPhotoDataUrl === 'string' &&
+      data.labPhotoDataUrl.startsWith('data:image/')
+        ? data.labPhotoDataUrl
+        : undefined;
+
+    const event: BabyEvent = {
+      id: docId,
+      type: 'lab_test',
+      startTime,
+      labTitle: rawTitle || 'Аналіз',
+      labStatus,
+    };
+    if (rawNote) {
+      event.noteText = rawNote;
+    }
+    if (rawPhoto) {
+      event.labPhotoDataUrl = rawPhoto;
+    }
+    return event;
+  };
+
   const emitLatest = () => {
+    const mergedMap = new Map<string, BabyEvent>();
+    for (const ev of latestRecentEvents) {
+      mergedMap.set(ev.id, ev);
+    }
+    for (const lab of latestLabTests) {
+      mergedMap.set(lab.id, lab);
+    }
+    const mergedEvents = Array.from(mergedMap.values()).sort(
+      (a, b) => b.startTime - a.startTime
+    );
+
     onData(
-      latestEvents,
+      mergedEvents,
       {
         hasPendingWrites:
-          eventsPendingWrites || settingsPendingWrites || growthPendingWrites,
+          eventsPendingWrites ||
+          labTestsPendingWrites ||
+          settingsPendingWrites ||
+          growthPendingWrites,
         fromCache: eventsFromCache,
       },
       latestSettings,
@@ -180,6 +233,14 @@ export function subscribeToEvents(
 
         const rawType = data.type as EventType;
         if (!VALID_TYPES.has(rawType)) return;
+
+        if (rawType === 'lab_test') {
+          const parsedLab = parseLabTestDoc(docSnap.id, data);
+          if (parsedLab) {
+            parsed.push(parsedLab);
+          }
+          return;
+        }
 
         const startTime =
           toMillis(data.startTime) ??
@@ -255,7 +316,7 @@ export function subscribeToEvents(
       });
 
       parsed.sort((a, b) => b.startTime - a.startTime);
-      latestEvents = parsed;
+      latestRecentEvents = parsed;
       hasEventsSnapshot = true;
       eventsPendingWrites = snapshot.metadata.hasPendingWrites;
       eventsFromCache = snapshot.metadata.fromCache;
@@ -263,6 +324,29 @@ export function subscribeToEvents(
     },
     (error) => {
       onError(error);
+    }
+  );
+
+  // Real-time subscription for all lab test records (including older than 30 days)
+  const unsubLabTests = onSnapshot(
+    labTestsQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const parsed: BabyEvent[] = [];
+      snapshot.forEach((docSnap) => {
+        const parsedLab = parseLabTestDoc(docSnap.id, docSnap.data());
+        if (parsedLab) {
+          parsed.push(parsedLab);
+        }
+      });
+      latestLabTests = parsed;
+      labTestsPendingWrites = snapshot.metadata.hasPendingWrites;
+      if (hasEventsSnapshot) {
+        emitLatest();
+      }
+    },
+    () => {
+      // Ignore secondary query errors; main events listener handles connection state
     }
   );
 
@@ -363,6 +447,7 @@ export function subscribeToEvents(
 
   return () => {
     unsubEvents();
+    unsubLabTests();
     unsubGrowth();
     unsubSettings();
   };
@@ -414,11 +499,24 @@ export async function addBabyEvent(
     payload.temperatureC = Math.round(event.temperatureC * 10) / 10;
   }
   if (
-    (event.type === 'note' || event.type === 'medicine' || event.type === 'vitamin_d') &&
+    (event.type === 'note' ||
+      event.type === 'medicine' ||
+      event.type === 'vitamin_d' ||
+      event.type === 'lab_test') &&
     typeof event.noteText === 'string' &&
     event.noteText.trim() !== ''
   ) {
     payload.noteText = event.noteText.trim();
+  }
+  if (event.type === 'lab_test') {
+    payload.labTitle = (event.labTitle ?? '').trim() || 'Аналіз';
+    payload.labStatus = event.labStatus === 'abnormal' ? 'abnormal' : 'normal';
+    if (
+      typeof event.labPhotoDataUrl === 'string' &&
+      event.labPhotoDataUrl.startsWith('data:image/')
+    ) {
+      payload.labPhotoDataUrl = event.labPhotoDataUrl;
+    }
   }
   const docRef = await addDoc(colRef, payload);
   return docRef.id;
@@ -436,8 +534,12 @@ export async function updateBabyEvent(
       | 'unit'
       | 'temperatureC'
       | 'noteText'
+      | 'labTitle'
+      | 'labStatus'
     >
-  >
+  > & {
+    labPhotoDataUrl?: string | null;
+  }
 ): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, id);
   const payload: Record<string, unknown> = {};
@@ -464,6 +566,19 @@ export async function updateBabyEvent(
   }
   if (typeof updates.noteText === 'string') {
     payload.noteText = updates.noteText.trim();
+  }
+  if (typeof updates.labTitle === 'string') {
+    payload.labTitle = updates.labTitle.trim() || 'Аналіз';
+  }
+  if (updates.labStatus === 'normal' || updates.labStatus === 'abnormal') {
+    payload.labStatus = updates.labStatus;
+  }
+  if (updates.labPhotoDataUrl !== undefined) {
+    payload.labPhotoDataUrl =
+      typeof updates.labPhotoDataUrl === 'string' &&
+      updates.labPhotoDataUrl.startsWith('data:image/')
+        ? updates.labPhotoDataUrl
+        : null;
   }
   await updateDoc(docRef, payload);
 }

@@ -170,11 +170,14 @@ export function getEventLabel(event: BabyEvent): string {
         : 'Температура';
     case 'note':
       return event.noteText || 'Нотатка';
+    case 'lab_test':
+      return event.labTitle ? `Аналіз: ${event.labTitle}` : 'Аналіз';
   }
 }
 
-export function getEventCategory(type: EventType): 'sleep' | 'feeding' | 'care' {
+export function getEventCategory(type: EventType): 'sleep' | 'feeding' | 'care' | 'labs' {
   if (type === 'sleep') return 'sleep';
   if (type === 'feed_left' || type === 'feed_right' || type === 'feed_bottle') return 'feeding';
+  if (type === 'lab_test') return 'labs';
   return 'care';
 }

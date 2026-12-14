@@ -39,6 +39,7 @@ interface StatsViewProps {
   onSelectDayStart?: (dayStart: number) => void;
   onEdit: (event: BabyEvent) => void;
   onDelete: (event: BabyEvent) => void;
+  onViewPhoto: (event: BabyEvent) => void;
   onAddGrowth: (record: {
     startTime: number;
     weightGrams?: number;
@@ -59,6 +60,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
   onSelectDayStart,
   onEdit,
   onDelete,
+  onViewPhoto,
   onAddGrowth,
   onDeleteGrowth,
   onNotify,
@@ -692,6 +694,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                       nowMs={nowMs}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onViewPhoto={onViewPhoto}
                     />
                   ))}
                 </div>
@@ -724,6 +727,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                           nowMs={nowMs}
                           onEdit={onEdit}
                           onDelete={onDelete}
+                          onViewPhoto={onViewPhoto}
                         />
                       ))}
                     </div>

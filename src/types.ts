@@ -10,9 +10,12 @@ export type EventType =
   | 'spit_up'
   | 'bath'
   | 'temperature'
-  | 'note';
+  | 'note'
+  | 'lab_test';
 
 export type BottleUnit = 'ml' | 'g';
+
+export type LabTestStatus = 'normal' | 'abnormal';
 
 export interface BabyEvent {
   id: string;
@@ -23,7 +26,10 @@ export interface BabyEvent {
   amountMl?: number; // For bottle feeding (amount value)
   unit?: BottleUnit; // Optional unit ('ml' default or 'g')
   temperatureC?: number; // Optional temperature in °C
-  noteText?: string; // For free-text notes
+  noteText?: string; // For free-text notes, medicine/vitamins details, or lab test key indicators/conclusion
+  labTitle?: string; // Lab test / examination type name
+  labStatus?: LabTestStatus; // Result assessment ('normal' | 'abnormal')
+  labPhotoDataUrl?: string; // Compressed JPEG data URL of lab report photo
 }
 
 export interface GrowthRecord {
@@ -37,4 +43,4 @@ export interface GrowthRecord {
 
 export type SyncStatus = 'connecting' | 'synced' | 'pending' | 'offline' | 'error';
 
-export type HistoryFilter = 'all' | 'sleep' | 'feeding' | 'care';
+export type HistoryFilter = 'all' | 'sleep' | 'feeding' | 'care' | 'labs';

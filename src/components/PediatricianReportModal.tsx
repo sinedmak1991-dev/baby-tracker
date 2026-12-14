@@ -73,6 +73,12 @@ function getHighlightStyle(type: BabyEvent['type']): {
         badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
         badgeText: 'Нотатка',
       };
+    case 'lab_test':
+      return {
+        rowBg: 'bg-teal-50/90 border-l-[3px] border-l-teal-500',
+        badgeClass: 'bg-teal-100 text-teal-900 border-teal-200',
+        badgeText: 'Аналіз',
+      };
     default:
       return null;
   }
@@ -176,6 +182,13 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
     'записи',
     'записів'
   );
+
+  const hasLabTests = report.labTests.length > 0;
+  const hasHighlighted = report.highlightedEvents.length > 0;
+  const labSectionNumber = 2;
+  const highlightedSectionNumber = hasLabTests ? 3 : 2;
+  const journalSectionNumber =
+    2 + (hasLabTests ? 1 : 0) + (hasHighlighted ? 1 : 0);
 
   return createPortal(
     <div
@@ -572,11 +585,56 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             )}
           </section>
 
-          {/* 2. Highlighted Clinical Entries (Temperature, Medicines, Vitamins, Notes) */}
-          {report.highlightedEvents.length > 0 && (
+          {/* 2. Lab Tests & Examinations for the Period */}
+          {hasLabTests && (
             <section className="mb-6">
               <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
-                2. Важливі медичні записи та нотатки
+                {labSectionNumber}. Результати аналізів та обстежень за період
+              </h2>
+              <div className="rounded-xl border border-slate-300 divide-y divide-slate-200 overflow-hidden">
+                {report.labTests.map((ev) => {
+                  const isAbnormal = ev.labStatus === 'abnormal';
+                  return (
+                    <div
+                      key={`lab-${ev.id}`}
+                      className={`px-3 py-2 flex flex-wrap sm:flex-nowrap items-baseline gap-x-2.5 gap-y-1 text-xs print-avoid-break ${
+                        isAbnormal
+                          ? 'bg-amber-50/90 border-l-[3px] border-l-amber-500'
+                          : 'bg-emerald-50/60 border-l-[3px] border-l-emerald-500'
+                      }`}
+                    >
+                      <span className="font-mono tabular-nums font-semibold text-slate-700 whitespace-nowrap shrink-0">
+                        {formatShortDateUk(ev.startTime)}
+                      </span>
+                      <span className="font-bold text-slate-950 break-words">
+                        {ev.labTitle || 'Аналіз'}
+                      </span>
+                      <span
+                        className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap shrink-0 ${
+                          isAbnormal
+                            ? 'bg-amber-100 text-amber-900 border-amber-300'
+                            : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        }`}
+                      >
+                        {isAbnormal ? 'Є відхилення' : 'В межах норми'}
+                      </span>
+                      {ev.noteText && (
+                        <span className="text-slate-800 break-words min-w-0 flex-1">
+                          — {ev.noteText}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Highlighted Clinical Entries (Temperature, Medicines, Vitamins, Notes) */}
+          {hasHighlighted && (
+            <section className="mb-6">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
+                {highlightedSectionNumber}. Важливі медичні записи та нотатки
               </h2>
               <div className="rounded-xl border border-slate-300 divide-y divide-slate-200 overflow-hidden">
                 {report.highlightedEvents.map((ev) => {
@@ -608,11 +666,10 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             </section>
           )}
 
-          {/* 3. Full Chronological Event & Notes Journal */}
+          {/* Full Chronological Event & Notes Journal */}
           <section>
             <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
-              {report.highlightedEvents.length > 0 ? '3.' : '2.'} Детальний журнал подій та
-              нотаток
+              {journalSectionNumber}. Детальний журнал подій та нотаток
             </h2>
 
             {report.days.every((d) => d.events.length === 0) ? (

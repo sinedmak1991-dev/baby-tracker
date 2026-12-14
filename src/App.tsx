@@ -36,6 +36,11 @@ import { SettingsModal } from './components/SettingsModal';
 import { EditEventModal } from './components/EditEventModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { PediatricianReportModal } from './components/PediatricianReportModal';
+import { LabTestModal, type LabTestPayload } from './components/LabTestModal';
+import {
+  PhotoLightboxModal,
+  type PhotoLightboxData,
+} from './components/PhotoLightboxModal';
 
 const WAKE_WINDOW_STORAGE_KEY = 'baby-tracker-wake-window';
 const DEFAULT_WAKE_WINDOW_MINUTES = 60;
@@ -75,6 +80,9 @@ export default function App() {
   const [isBottleOpen, setIsBottleOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isLabModalOpen, setIsLabModalOpen] = useState(false);
+  const [editingLabEvent, setEditingLabEvent] = useState<BabyEvent | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<PhotoLightboxData | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() =>
     getLastBackupTimestamp()
   );
@@ -599,6 +607,76 @@ export default function App() {
   const handleCloseEdit = useCallback(() => setEditingEvent(null), []);
   const handleCloseDelete = useCallback(() => setDeletingEvent(null), []);
   const handleCloseReport = useCallback(() => setIsReportOpen(false), []);
+  const handleCloseLabModal = useCallback(() => {
+    setIsLabModalOpen(false);
+    setEditingLabEvent(null);
+  }, []);
+  const handleCloseLightbox = useCallback(() => setLightboxPhoto(null), []);
+
+  const handleOpenNewLabTest = useCallback(() => {
+    setEditingLabEvent(null);
+    setIsLabModalOpen(true);
+  }, []);
+
+  const handleEditEvent = useCallback((ev: BabyEvent) => {
+    if (ev.type === 'lab_test') {
+      setEditingLabEvent(ev);
+      setIsLabModalOpen(true);
+    } else {
+      setEditingEvent(ev);
+    }
+  }, []);
+
+  const handleViewLabPhoto = useCallback((ev: BabyEvent) => {
+    if (!ev.labPhotoDataUrl) return;
+    setLightboxPhoto({
+      photoDataUrl: ev.labPhotoDataUrl,
+      title: ev.labTitle || 'Аналіз',
+      dateMs: ev.startTime,
+      status: ev.labStatus,
+      summary: ev.noteText,
+    });
+  }, []);
+
+  const handleSaveLabTest = useCallback(
+    (payload: LabTestPayload, editingId?: string) => {
+      setIsLabModalOpen(false);
+      setEditingLabEvent(null);
+
+      if (editingId) {
+        enqueueWrite(
+          updateBabyEvent(editingId, {
+            startTime: payload.startTime,
+            labTitle: payload.labTitle,
+            labStatus: payload.labStatus,
+            noteText: payload.noteText ?? '',
+            labPhotoDataUrl: payload.labPhotoDataUrl ?? null,
+          }),
+          'Lab test update error',
+          'Помилка оновлення аналізу'
+        );
+        showToast('Аналіз оновлено');
+      } else {
+        enqueueWrite(
+          addBabyEvent({
+            type: 'lab_test',
+            startTime: payload.startTime,
+            labTitle: payload.labTitle,
+            labStatus: payload.labStatus,
+            ...(payload.noteText ? { noteText: payload.noteText } : {}),
+            ...(payload.labPhotoDataUrl
+              ? { labPhotoDataUrl: payload.labPhotoDataUrl }
+              : {}),
+          }),
+          'Lab test write error',
+          'Помилка збереження аналізу'
+        );
+        showToast(`Збережено: ${payload.labTitle}`);
+      }
+      setNowMs(Date.now());
+    },
+    [enqueueWrite, showToast]
+  );
 
   const handleOpenPediatricianReport = useCallback(() => {
     setIsSettingsOpen(false);
@@ -669,14 +747,16 @@ export default function App() {
               onSaveMedicine={handleSaveMedicine}
               onSaveTemperature={handleSaveTemperature}
               onSaveNote={handleSaveNote}
+              onOpenLabTest={handleOpenNewLabTest}
             />
 
             <HistoryFeed
               events={events}
               nowMs={nowMs}
               syncStatus={syncStatus}
-              onEdit={(ev) => setEditingEvent(ev)}
+              onEdit={handleEditEvent}
               onDelete={(ev) => setDeletingEvent(ev)}
+              onViewPhoto={handleViewLabPhoto}
             />
           </>
         ) : (
@@ -686,8 +766,9 @@ export default function App() {
             nowMs={nowMs}
             selectedDayStart={statsSelectedDayStart}
             onSelectDayStart={setStatsSelectedDayStart}
-            onEdit={(ev) => setEditingEvent(ev)}
+            onEdit={handleEditEvent}
             onDelete={(ev) => setDeletingEvent(ev)}
+            onViewPhoto={handleViewLabPhoto}
             onAddGrowth={handleAddGrowth}
             onDeleteGrowth={handleDeleteGrowth}
             onNotify={showToast}
@@ -738,6 +819,20 @@ export default function App() {
         isDeleting={isSaving}
         onClose={handleCloseDelete}
         onConfirm={handleConfirmDelete}
+      />
+
+      <LabTestModal
+        isOpen={isLabModalOpen}
+        editingEvent={editingLabEvent}
+        isSaving={isSaving}
+        onClose={handleCloseLabModal}
+        onSave={handleSaveLabTest}
+        onPreviewPhoto={setLightboxPhoto}
+      />
+
+      <PhotoLightboxModal
+        data={lightboxPhoto}
+        onClose={handleCloseLightbox}
       />
 
       {/* Quiet bottom confirmation toast */}

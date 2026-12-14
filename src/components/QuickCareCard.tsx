@@ -6,6 +6,8 @@ import {
   Droplets,
   FileText,
   Pill,
+  Plus,
+  TestTube2,
   Thermometer,
   Waves,
   type LucideIcon,
@@ -27,6 +29,7 @@ interface QuickCareCardProps {
   onSaveMedicine: (details?: string) => Promise<boolean>;
   onSaveTemperature: (temperatureC?: number) => Promise<boolean>;
   onSaveNote: (noteText: string) => Promise<boolean>;
+  onOpenLabTest: () => void;
 }
 
 interface CareButtonItem {
@@ -48,6 +51,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   onSaveMedicine,
   onSaveTemperature,
   onSaveNote,
+  onOpenLabTest,
 }) => {
   const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [vitaminsText, setVitaminsText] = useState('');
@@ -288,6 +292,41 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           );
         })}
       </div>
+
+      {/* Quick Lab Tests & Examinations Action Button */}
+      <button
+        type="button"
+        disabled={isSaving}
+        onClick={() => {
+          triggerHaptic(15);
+          if (activePanel) closePanel();
+          onOpenLabTest();
+        }}
+        className="mt-2 w-full min-h-[52px] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3 border theme-surface-interactive text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            aria-hidden="true"
+            className="w-9 h-9 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0"
+          >
+            <TestTube2 className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 text-left">
+            <span className="block text-xs sm:text-sm font-semibold leading-tight">
+              Аналізи та обстеження
+            </span>
+            <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+              Додати результат і фото бланку
+            </span>
+          </div>
+        </div>
+        <span
+          aria-hidden="true"
+          className="w-8 h-8 rounded-xl theme-surface border flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0"
+        >
+          <Plus className="w-4 h-4" strokeWidth={2} />
+        </span>
+      </button>
 
       {/* Inline expandable panel for Vitamins */}
       {activePanel === 'vitamins' && (

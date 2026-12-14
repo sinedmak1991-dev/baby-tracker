@@ -115,6 +115,7 @@ export interface PediatricianReportData {
   rangeEnd: number;
   days: ReportDayRow[];
   filteredEvents: BabyEvent[];
+  labTests: BabyEvent[];
   highlightedEvents: BabyEvent[];
   avgSleepMsPerDay: number;
   totalFeeds: number;
@@ -128,6 +129,7 @@ export interface PediatricianReportData {
   totalMedCount: number;
   totalVitaminCount: number;
   totalNoteCount: number;
+  totalLabTestCount: number;
 }
 
 export function buildPediatricianReport(
@@ -284,6 +286,7 @@ export function buildPediatricianReport(
   }
 
   const highlightedEvents: BabyEvent[] = [];
+  const labTests: BabyEvent[] = [];
   for (const ev of filteredEvents) {
     if (ev.type === 'temperature') {
       totalTempCount += 1;
@@ -297,11 +300,14 @@ export function buildPediatricianReport(
     } else if (ev.type === 'note') {
       totalNoteCount += 1;
       highlightedEvents.push(ev);
+    } else if (ev.type === 'lab_test') {
+      labTests.push(ev);
     }
   }
 
-  // Show highlighted medical events newest-first so doctor sees most recent first
+  // Show highlighted medical events & lab tests newest-first so doctor sees most recent first
   highlightedEvents.sort((a, b) => b.startTime - a.startTime);
+  labTests.sort((a, b) => b.startTime - a.startTime);
 
   return {
     period,
@@ -310,6 +316,7 @@ export function buildPediatricianReport(
     rangeEnd,
     days,
     filteredEvents,
+    labTests,
     highlightedEvents,
     avgSleepMsPerDay,
     totalFeeds,
@@ -323,6 +330,7 @@ export function buildPediatricianReport(
     totalMedCount,
     totalVitaminCount,
     totalNoteCount,
+    totalLabTestCount: labTests.length,
   };
 }
 
@@ -359,6 +367,12 @@ export function formatReportEventDescription(ev: BabyEvent): string {
     return ev.amountMl
       ? `Пляшечка: ${ev.amountMl} ${formatBottleUnit(ev.unit)}`
       : 'Пляшечка';
+  }
+  if (ev.type === 'lab_test') {
+    const title = ev.labTitle || 'Аналіз';
+    const statusText = ev.labStatus === 'abnormal' ? 'Є відхилення' : 'В межах норми';
+    const summary = ev.noteText?.trim();
+    return summary ? `${title} (${statusText}) — ${summary}` : `${title} (${statusText})`;
   }
   return getEventLabel(ev);
 }
