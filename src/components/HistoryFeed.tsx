@@ -5,6 +5,7 @@ import {
   getEventCategory,
   getStartOfDay,
 } from '../utils/time';
+import { triggerHaptic } from '../utils/haptics';
 import { EventRow } from './EventRow';
 
 interface HistoryFeedProps {
@@ -76,7 +77,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
       <div
         role="tablist"
         aria-label="Фільтр історії"
-        className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#162032] mb-4"
+        className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#131d2f] border border-transparent dark:border-white/5 mb-4"
       >
         {FILTER_TABS.map((tab) => {
           const isActive = filter === tab.id;
@@ -87,12 +88,13 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => {
+                triggerHaptic(12);
                 setFilter(tab.id);
                 setVisibleCount(30);
               }}
-              className={`min-h-[38px] rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+              className={`min-h-[38px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs dark:border-t dark:border-white/10'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
@@ -103,13 +105,13 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
       </div>
 
       {syncStatus === 'connecting' && events.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-8 text-center">
+        <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-8 text-center">
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Завантаження записів...
           </p>
         </div>
       ) : syncStatus === 'error' && events.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-rose-200 dark:border-rose-500/30 p-6 text-center">
+        <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-rose-200 dark:border-rose-500/30 shadow-sm p-6 text-center">
           <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">
             Не вдалося отримати дані з Firebase
           </p>
@@ -118,7 +120,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
           </p>
         </div>
       ) : groupedByDay.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-8 text-center">
+        <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-8 text-center">
           <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
             {filter === 'all' ? 'Записів ще немає' : 'У цій категорії записів ще немає'}
           </p>
@@ -133,7 +135,7 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
               <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1 mb-2">
                 {formatDayLabel(group.dayStart, nowMs)}
               </h3>
-              <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+              <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
                 {group.items.map((ev) => (
                   <EventRow
                     key={ev.id}
@@ -150,8 +152,11 @@ export const HistoryFeed: React.FC<HistoryFeedProps> = ({
           {filteredEvents.length > visibleCount && (
             <button
               type="button"
-              onClick={() => setVisibleCount((prev) => prev + 30)}
-              className="w-full min-h-[46px] rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(12);
+                setVisibleCount((prev) => prev + 30);
+              }}
+              className="w-full min-h-[46px] rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-xs text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-150 active:scale-95 cursor-pointer"
             >
               Показати старіші записи ({filteredEvents.length - visibleCount})
             </button>

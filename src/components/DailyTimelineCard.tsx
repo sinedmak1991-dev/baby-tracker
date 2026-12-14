@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import type { BabyEvent } from '../types';
 import { addDaysLocal } from '../utils/analytics';
+import { triggerHaptic } from '../utils/haptics';
 import {
   formatBottleUnit,
   formatClockTime,
@@ -333,7 +334,7 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
   return (
     <section
       aria-label="Шкала доби за останні 7 днів"
-      className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5"
+      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
     >
       <div className="flex items-baseline justify-between gap-2 mb-3.5">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -396,7 +397,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                       seg.endsAtMidnight,
                       seg.isCurrentAwake
                     )}
-                    onClick={() =>
+                    onClick={() => {
+                      triggerHaptic(10);
                       setSelected((prev) =>
                         prev?.key === seg.key
                           ? null
@@ -409,8 +411,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                               endsAtMidnight: seg.endsAtMidnight,
                               isCurrentAwake: seg.isCurrentAwake,
                             }
-                      )
-                    }
+                      );
+                    }}
                     style={{
                       left: `${seg.leftPct}%`,
                       width: `${seg.widthPct}%`,
@@ -460,7 +462,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                     key={seg.key}
                     type="button"
                     aria-label={formatSelectedEventDetails(seg.event, nowMs)}
-                    onClick={() =>
+                    onClick={() => {
+                      triggerHaptic(10);
                       setSelected((prev) =>
                         prev?.key === seg.key
                           ? null
@@ -470,8 +473,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                               dayLabel: seg.dayLabel,
                               event: seg.event,
                             }
-                      )
-                    }
+                      );
+                    }}
                     style={{
                       left: `${seg.leftPct}%`,
                       width: `${seg.widthPct}%`,
@@ -497,7 +500,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                     key={marker.key}
                     type="button"
                     aria-label={formatSelectedEventDetails(marker.event, nowMs)}
-                    onClick={() =>
+                    onClick={() => {
+                      triggerHaptic(10);
                       setSelected((prev) =>
                         prev?.key === marker.key
                           ? null
@@ -507,8 +511,8 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
                               dayLabel: marker.dayLabel,
                               event: marker.event,
                             }
-                      )
-                    }
+                      );
+                    }}
                     style={{ left: `${marker.leftPct}%` }}
                     className="absolute top-0 bottom-0 -translate-x-1/2 w-5 z-30 flex items-center justify-center group cursor-pointer focus:outline-none"
                   >
@@ -574,7 +578,7 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className={`mt-2.5 rounded-2xl px-3.5 py-2.5 border flex items-center justify-between gap-2.5 ${activeBannerClass}`}
+          className={`mt-2.5 rounded-2xl px-3.5 py-2.5 border flex items-center justify-between gap-2.5 animate-fadeIn ${activeBannerClass}`}
         >
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-wide opacity-75">
@@ -586,9 +590,12 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setSelected(null)}
+            onClick={() => {
+              triggerHaptic(10);
+              setSelected(null);
+            }}
             aria-label="Сховати підказку"
-            className="min-h-[36px] min-w-[36px] -mr-1 flex items-center justify-center rounded-xl opacity-70 hover:opacity-100 transition shrink-0 cursor-pointer"
+            className="min-h-[36px] min-w-[36px] -mr-1 flex items-center justify-center rounded-xl opacity-70 hover:opacity-100 transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

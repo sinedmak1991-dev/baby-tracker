@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import type { BabyEvent, GrowthRecord } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 import {
   formatClockTime,
   formatDayLabel,
@@ -53,6 +54,14 @@ export const StatsView: React.FC<StatsViewProps> = ({
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [historyScope, setHistoryScope] = useState<HistoryScope>('day');
   const [copiedJustNow, setCopiedJustNow] = useState<boolean>(false);
+  const [chartMounted, setChartMounted] = useState<boolean>(false);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setChartMounted(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   const isToday = selectedDayStart >= todayStart;
 
@@ -262,22 +271,28 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {/* Date Navigator */}
       <section
         aria-label="Вибір дати"
-        className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-2"
+        className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-2"
       >
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => setSelectedDayStart((prev) => addDaysLocal(prev, -1))}
+            onClick={() => {
+              triggerHaptic(12);
+              setSelectedDayStart((prev) => addDaysLocal(prev, -1));
+            }}
             aria-label="Попередній день"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 active:scale-[0.94] transition cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
           <button
             type="button"
-            onClick={() => setSelectedDayStart(todayStart)}
-            className="flex-1 min-h-[44px] rounded-2xl px-2 flex flex-col items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
+            onClick={() => {
+              triggerHaptic(12);
+              setSelectedDayStart(todayStart);
+            }}
+            className="flex-1 min-h-[44px] rounded-2xl px-2 flex flex-col items-center justify-center hover:bg-slate-50 dark:hover:bg-white/5 transition-all duration-150 active:scale-95 cursor-pointer"
             title="Повернутися до сьогодні"
           >
             <span className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
@@ -291,14 +306,15 @@ export const StatsView: React.FC<StatsViewProps> = ({
           <button
             type="button"
             disabled={isToday}
-            onClick={() =>
+            onClick={() => {
+              triggerHaptic(12);
               setSelectedDayStart((prev) => {
                 const next = addDaysLocal(prev, 1);
                 return next > todayStart ? todayStart : next;
-              })
-            }
+              });
+            }}
             aria-label="Наступний день"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 active:scale-[0.94] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -318,7 +334,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           {/* Card 1: Total Sleep */}
-          <div className="rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 flex flex-col justify-between">
+          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Загальний сон
             </p>
@@ -333,7 +349,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 2: Average Wake Window */}
-          <div className="rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 flex flex-col justify-between">
+          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Середнє неспання
             </p>
@@ -348,7 +364,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 3: Feedings */}
-          <div className="rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 flex flex-col justify-between">
+          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Годування
             </p>
@@ -367,7 +383,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
           </div>
 
           {/* Card 4: Diapers */}
-          <div className="rounded-2xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 flex flex-col justify-between">
+          <div className="rounded-2xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 flex flex-col justify-between">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Підгузки
             </p>
@@ -399,7 +415,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
       {/* 7-Day Sleep Bar Chart */}
       <section
         aria-label="Графік сну за 7 днів"
-        className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5"
+        className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
       >
         <div className="flex items-baseline justify-between gap-2 mb-4">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -415,8 +431,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {avgLineBottomPct !== null && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-amber-400/60 dark:border-amber-400/45 z-10"
-                style={{ bottom: `${avgLineBottomPct}%` }}
+                className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-amber-400/60 dark:border-amber-400/45 z-10 transition-opacity duration-500"
+                style={{
+                  bottom: `${avgLineBottomPct}%`,
+                  opacity: chartMounted ? 1 : 0,
+                }}
               />
             )}
 
@@ -432,9 +451,12 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <button
                   key={day.dayStart}
                   type="button"
-                  onClick={() => setSelectedDayStart(day.dayStart)}
+                  onClick={() => {
+                    triggerHaptic(12);
+                    setSelectedDayStart(day.dayStart);
+                  }}
                   aria-label={`${day.weekdayShort} ${day.dateShort}: ${formatDurationUk(day.totalSleepMs)}`}
-                  className="h-full flex flex-col items-center justify-end group focus:outline-none cursor-pointer"
+                  className="h-full flex flex-col items-center justify-end group focus:outline-none active:scale-95 transition-transform duration-150 cursor-pointer"
                 >
                   <span
                     className={`mb-1.5 text-[11px] font-mono tabular-nums font-semibold leading-none transition-colors ${
@@ -450,14 +472,18 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
                   <div className="w-full h-36 flex items-end justify-center">
                     <div
-                      className={`w-full max-w-[34px] rounded-t-xl transition-all duration-300 ${
+                      className={`w-full max-w-[34px] rounded-t-xl transition-all duration-500 ease-out ${
                         day.hours === 0
                           ? 'h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/60'
                           : isSelected
-                            ? 'bg-indigo-600 dark:bg-indigo-400'
+                            ? 'bg-gradient-to-t from-indigo-600 to-indigo-500 dark:from-indigo-500 dark:to-indigo-300 shadow-sm shadow-indigo-500/30'
                             : 'bg-indigo-400/65 dark:bg-indigo-500/45 group-hover:bg-indigo-500/80 dark:group-hover:bg-indigo-400/70'
                       }`}
-                      style={day.hours > 0 ? { height: `${heightPct}%` } : undefined}
+                      style={
+                        day.hours > 0
+                          ? { height: chartMounted ? `${heightPct}%` : '0%' }
+                          : undefined
+                      }
                     />
                   </div>
                 </button>
@@ -472,8 +498,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 <button
                   key={day.dayStart}
                   type="button"
-                  onClick={() => setSelectedDayStart(day.dayStart)}
-                  className={`flex flex-col items-center py-0.5 rounded-lg transition cursor-pointer ${
+                  onClick={() => {
+                    triggerHaptic(12);
+                    setSelectedDayStart(day.dayStart);
+                  }}
+                  className={`flex flex-col items-center py-0.5 rounded-lg transition-all duration-150 active:scale-95 cursor-pointer ${
                     isSelected
                       ? 'text-indigo-700 dark:text-indigo-300'
                       : 'text-slate-500 dark:text-slate-400'
@@ -531,8 +560,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
         <button
           type="button"
           aria-expanded={isHistoryOpen}
-          onClick={() => setIsHistoryOpen((prev) => !prev)}
-          className="w-full min-h-[56px] rounded-2xl px-4 bg-white hover:bg-slate-50 dark:bg-[#1e293b] dark:hover:bg-[#263449] border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-3 text-left active:scale-[0.985] transition cursor-pointer"
+          onClick={() => {
+            triggerHaptic(15);
+            setIsHistoryOpen((prev) => !prev);
+          }}
+          className="w-full min-h-[56px] rounded-2xl px-4 bg-gradient-to-b from-white to-slate-50/90 hover:from-slate-50 hover:to-slate-100/80 dark:from-slate-800/95 dark:to-[#131d2f] dark:hover:from-slate-800 dark:hover:to-[#1b273d] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
             📋 Історія за обраний день ({dayEventsCount} {dayEventsWord})
@@ -545,21 +577,24 @@ export const StatsView: React.FC<StatsViewProps> = ({
         </button>
 
         {isHistoryOpen && (
-          <div className="space-y-3">
+          <div className="space-y-3 animate-fadeIn">
             {/* Compact 2-mode scope switcher */}
             <div
               role="tablist"
               aria-label="Період історії"
-              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#162032]"
+              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#131d2f] border border-transparent dark:border-white/5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={historyScope === 'day'}
-                onClick={() => setHistoryScope('day')}
-                className={`min-h-[40px] rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                onClick={() => {
+                  triggerHaptic(12);
+                  setHistoryScope('day');
+                }}
+                className={`min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                   historyScope === 'day'
-                    ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs dark:border-t dark:border-white/10'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -569,10 +604,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={historyScope === 'all30'}
-                onClick={() => setHistoryScope('all30')}
-                className={`min-h-[40px] rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                onClick={() => {
+                  triggerHaptic(12);
+                  setHistoryScope('all30');
+                }}
+                className={`min-h-[40px] rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap cursor-pointer ${
                   historyScope === 'all30'
-                    ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs dark:border-t dark:border-white/10'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -583,8 +621,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {/* Copy Doctor Report Button */}
             <button
               type="button"
-              onClick={handleCopyDoctorReport}
-              className="w-full min-h-[48px] rounded-2xl px-4 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/80 dark:border-indigo-400/30 text-indigo-800 dark:text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(15);
+                handleCopyDoctorReport();
+              }}
+              className="w-full min-h-[48px] rounded-2xl px-4 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/80 dark:border-indigo-400/30 dark:border-t-indigo-300/30 text-indigo-800 dark:text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 cursor-pointer"
             >
               {copiedJustNow ? (
                 <>
@@ -599,13 +640,13 @@ export const StatsView: React.FC<StatsViewProps> = ({
             {/* Mode 1: Selected Day Chronological Feed */}
             {historyScope === 'day' ? (
               selectedDayEvents.length === 0 ? (
-                <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-6 text-center">
+                <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm p-6 text-center">
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                     За {selectedDayTitle.toLowerCase()} записів немає
                   </p>
                 </div>
               ) : (
-                <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
                   {selectedDayEvents.map((ev) => (
                     <EventRow
                       key={ev.id}
@@ -618,7 +659,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                 </div>
               )
             ) : all30DayGroups.length === 0 ? (
-              <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-6 text-center">
+              <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm p-6 text-center">
                 <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                   За останні 30 днів записів ще немає
                 </p>
@@ -637,7 +678,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
                         {pluralizeUk(group.items.length, 'запис', 'записи', 'записів')}
                       </span>
                     </div>
-                    <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                    <div className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
                       {group.items.map((ev) => (
                         <EventRow
                           key={ev.id}

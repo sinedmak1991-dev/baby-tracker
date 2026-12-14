@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { EventType } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 
 export type InstantCareType = Extract<
   EventType,
@@ -224,7 +225,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   return (
     <section
       aria-label="Швидкий догляд"
-      className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5"
+      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
     >
       <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3.5">
         Швидкий догляд
@@ -237,11 +238,14 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
             type="button"
             disabled={isSaving}
             aria-expanded={btn.isActive !== undefined ? btn.isActive : undefined}
-            onClick={btn.onClick}
-            className={`min-h-[78px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1 border active:scale-[0.96] transition disabled:opacity-60 cursor-pointer ${
+            onClick={() => {
+              triggerHaptic(15);
+              btn.onClick();
+            }}
+            className={`min-h-[78px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
               btn.isActive
-                ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 text-indigo-950 dark:text-indigo-100'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
+                ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 dark:border-t-indigo-300/40 text-indigo-950 dark:text-indigo-100 shadow-xs'
+                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
             }`}
           >
             <span aria-hidden="true" className="text-xl leading-none">
@@ -263,7 +267,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
       {activePanel === 'vitamins' && (
         <div
           ref={panelRef}
-          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 animate-fadeIn"
         >
           <div className="space-y-3">
             <label
@@ -297,16 +301,22 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={handleVitaminsSave}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(15);
+                  handleVitaminsSave();
+                }}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={closePanel}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(10);
+                  closePanel();
+                }}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -319,7 +329,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
       {activePanel === 'medicine' && (
         <div
           ref={panelRef}
-          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 animate-fadeIn"
         >
           <div className="space-y-3">
             <label
@@ -353,16 +363,22 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={handleMedicineSave}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(15);
+                  handleMedicineSave();
+                }}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={closePanel}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(10);
+                  closePanel();
+                }}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -375,7 +391,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
       {activePanel === 'note' && (
         <div
           ref={panelRef}
-          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 animate-fadeIn"
         >
           <form onSubmit={handleNoteSubmit} className="space-y-3">
             <label
@@ -408,15 +424,19 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => triggerHaptic(15)}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Зберегти
               </button>
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={closePanel}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(10);
+                  closePanel();
+                }}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>
@@ -429,7 +449,7 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
       {activePanel === 'temperature' && (
         <div
           ref={panelRef}
-          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60"
+          className="mt-3.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 animate-fadeIn"
         >
           <form onSubmit={handleTempSubmit} className="space-y-3">
             <label
@@ -448,10 +468,11 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
                     key={preset}
                     type="button"
                     onClick={() => {
+                      triggerHaptic(10);
                       setTempText(preset);
                       setError(null);
                     }}
-                    className={`min-h-[40px] rounded-xl text-xs font-bold tabular-nums border active:scale-[0.95] transition cursor-pointer ${
+                    className={`min-h-[40px] rounded-xl text-xs font-bold tabular-nums border transition-all duration-150 active:scale-95 cursor-pointer ${
                       isSelected
                         ? isHigh
                           ? 'bg-rose-500 border-rose-500 text-white'
@@ -496,7 +517,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               <button
                 type="submit"
                 disabled={isSaving}
-                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold active:scale-[0.98] transition disabled:opacity-60 tabular-nums cursor-pointer"
+                onClick={() => triggerHaptic(15)}
+                className="min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white text-sm font-bold transition-all duration-150 active:scale-95 disabled:opacity-60 tabular-nums cursor-pointer"
               >
                 {tempText.trim() !== ''
                   ? `Зберегти · ${tempText.trim().replace(',', '.')}°`
@@ -505,8 +527,11 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
               <button
                 type="button"
                 disabled={isSaving}
-                onClick={closePanel}
-                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic(10);
+                  closePanel();
+                }}
+                className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
               >
                 Скасувати
               </button>

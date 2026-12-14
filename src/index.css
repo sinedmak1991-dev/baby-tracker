@@ -26,6 +26,88 @@
   padding-top: env(safe-area-inset-top);
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ambientSleepGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 28px -8px rgba(99, 102, 241, 0.28),
+      0 0 0 1px rgba(129, 140, 248, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 14px 38px -4px rgba(129, 140, 248, 0.44),
+      0 0 22px -2px rgba(139, 92, 246, 0.26),
+      0 0 0 1px rgba(165, 180, 252, 0.45);
+  }
+}
+
+@keyframes ambientFeedGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 28px -8px rgba(245, 158, 11, 0.25),
+      0 0 0 1px rgba(251, 191, 36, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 14px 38px -4px rgba(245, 158, 11, 0.42),
+      0 0 22px -2px rgba(251, 146, 60, 0.24),
+      0 0 0 1px rgba(252, 211, 77, 0.48);
+  }
+}
+
+@keyframes livePingSoft {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ambient-sleep {
+  animation: ambientSleepGlow 3.2s ease-in-out infinite;
+}
+
+.animate-ambient-feed {
+  animation: ambientFeedGlow 3.2s ease-in-out infinite;
+}
+
+.animate-live-ping {
+  animation: livePingSoft 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fadeIn,
+  .animate-ambient-sleep,
+  .animate-ambient-feed,
+  .animate-live-ping {
+    animation: none !important;
+  }
+}
+
 @page {
   size: A4 portrait;
   margin: 12mm 14mm;

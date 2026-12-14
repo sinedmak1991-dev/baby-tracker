@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { BabyEvent } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 import {
   formatClockTime,
   formatDurationUk,
@@ -96,7 +97,7 @@ export const EventRow: React.FC<EventRowProps> = ({
     : null;
 
   return (
-    <div className="flex items-center justify-between gap-2 pl-3.5 pr-1.5 py-2.5">
+    <div className="flex items-center justify-between gap-2 pl-3.5 pr-1.5 py-2.5 animate-fadeIn">
       <div className="flex items-center gap-3 min-w-0">
         <div
           className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${icon.tintClass}`}
@@ -165,19 +166,25 @@ export const EventRow: React.FC<EventRowProps> = ({
       <div className="flex items-center shrink-0">
         <button
           type="button"
-          onClick={() => onEdit(event)}
+          onClick={() => {
+            triggerHaptic(12);
+            onEdit(event);
+          }}
           aria-label="Редагувати час"
           title="Редагувати час"
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 active:scale-[0.94] transition cursor-pointer"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <Pencil className="w-4 h-4" />
         </button>
         <button
           type="button"
-          onClick={() => onDelete(event)}
+          onClick={() => {
+            triggerHaptic(15);
+            onDelete(event);
+          }}
           aria-label="Видалити запис"
           title="Видалити запис"
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 active:scale-[0.94] transition cursor-pointer"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-all duration-150 active:scale-95 cursor-pointer"
         >
           <Trash2 className="w-4 h-4" />
         </button>

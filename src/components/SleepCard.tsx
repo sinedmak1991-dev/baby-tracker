@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
 import type { BabyEvent } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 import { formatClockTime, formatDurationUk, formatStopwatch } from '../utils/time';
 
 interface SleepCardProps {
@@ -65,19 +66,19 @@ export const SleepCard: React.FC<SleepCardProps> = ({
   })();
 
   const cardSurfaceClass = isSleeping
-    ? 'bg-indigo-50/70 dark:bg-[#1b2541] border-indigo-200/80 dark:border-indigo-500/30'
+    ? 'bg-gradient-to-b from-indigo-50/90 to-white dark:from-[#1f294d] dark:to-[#131b36] border-indigo-300/80 dark:border-indigo-400/35 dark:border-t-indigo-200/30 animate-ambient-sleep'
     : isSleepSoon
-      ? 'bg-amber-50/70 dark:bg-[#231e16] border-amber-300/90 dark:border-amber-500/40'
-      : 'bg-white dark:bg-[#1e293b] border-slate-200/80 dark:border-slate-700/50';
+      ? 'bg-gradient-to-b from-amber-50/85 to-white dark:from-[#2a2216] dark:to-[#191611] border-amber-300/90 dark:border-amber-400/40 dark:border-t-amber-200/25 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(245,158,11,0.28)]'
+      : 'bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)]';
 
   return (
     <section
       aria-label="Контроль сну"
-      className={`rounded-3xl border p-5 transition-colors duration-200 ${cardSurfaceClass}`}
+      className={`rounded-3xl border p-5 transition-all duration-300 ${cardSurfaceClass}`}
     >
       <div className="flex items-center justify-between gap-3">
         <span
-          className={`text-sm font-semibold ${
+          className={`inline-flex items-center gap-2 text-sm font-semibold ${
             isSleeping
               ? 'text-indigo-700 dark:text-indigo-300'
               : isSleepSoon
@@ -85,7 +86,13 @@ export const SleepCard: React.FC<SleepCardProps> = ({
                 : 'text-slate-800 dark:text-slate-200'
           }`}
         >
-          {statusText}
+          {isSleeping && (
+            <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+              <span className="animate-live-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 dark:bg-violet-400" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500 dark:bg-indigo-300 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
+            </span>
+          )}
+          <span>{statusText}</span>
         </span>
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
           {sideTimeText}
@@ -123,7 +130,7 @@ export const SleepCard: React.FC<SleepCardProps> = ({
         </p>
 
         {!isSleeping && timerMs !== null && (
-          <div className="mt-3.5 mx-auto max-w-[240px] h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+          <div className="mt-3.5 mx-auto max-w-[240px] h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800/90 overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 isSleepSoon ? 'bg-amber-400' : 'bg-indigo-500/80 dark:bg-indigo-400/80'
@@ -137,13 +144,16 @@ export const SleepCard: React.FC<SleepCardProps> = ({
       <button
         type="button"
         disabled={isSaving}
-        onClick={onToggleSleep}
-        className={`w-full min-h-[58px] rounded-2xl px-5 text-base font-bold tracking-tight flex items-center justify-center gap-2.5 active:scale-[0.985] transition disabled:opacity-60 cursor-pointer ${
+        onClick={() => {
+          triggerHaptic(15);
+          onToggleSleep();
+        }}
+        className={`w-full min-h-[58px] rounded-2xl px-5 text-base font-bold tracking-tight flex items-center justify-center gap-2.5 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
           isSleeping
-            ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm'
+            ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-950 shadow-md shadow-amber-500/20'
             : isSleepSoon
-              ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm'
-              : 'bg-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white shadow-sm'
+              ? 'bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-slate-950 shadow-md shadow-amber-500/20'
+              : 'bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-md shadow-indigo-500/25'
         }`}
       >
         {isSleeping ? (

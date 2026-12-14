@@ -1,6 +1,7 @@
 import React from 'react';
 import { Moon, Settings, Sun, AlertTriangle } from 'lucide-react';
 import type { SyncStatus } from '../types';
+import { triggerHaptic } from '../utils/haptics';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
@@ -94,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe bg-[#f4f6fa]/90 dark:bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80">
+    <header className="sticky top-0 z-30 pt-safe bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 shadow-xs dark:shadow-slate-950/30">
       <div className="mx-auto max-w-[480px] px-4 pt-1.5 pb-2">
         <div className="min-h-[44px] flex items-center justify-between gap-2">
           <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap truncate">
@@ -105,19 +106,25 @@ export const Header: React.FC<HeaderProps> = ({
             <PWAInstallButton />
             <button
               type="button"
-              onClick={onOpenSettings}
+              onClick={() => {
+                triggerHaptic(15);
+                onOpenSettings();
+              }}
               aria-label="Налаштування вікна неспання"
               title="Налаштування"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 active:scale-[0.94] transition cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Settings className="w-[19px] h-[19px]" />
             </button>
             <button
               type="button"
-              onClick={onToggleTheme}
+              onClick={() => {
+                triggerHaptic(15);
+                onToggleTheme();
+              }}
               aria-label={isDark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
               title={isDark ? 'Світла тема' : 'Темна тема'}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800 active:scale-[0.94] transition cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
             >
               {isDark ? <Sun className="w-[19px] h-[19px]" /> : <Moon className="w-[19px] h-[19px]" />}
             </button>

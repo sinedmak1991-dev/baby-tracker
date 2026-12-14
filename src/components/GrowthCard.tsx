@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { GrowthRecord } from '../types';
 import { formatIsoDateLocal, formatShortDateUk } from '../utils/export';
+import { triggerHaptic } from '../utils/haptics';
 import { getStartOfDay, pad2 } from '../utils/time';
 
 interface GrowthCardProps {
@@ -256,7 +257,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
   return (
     <section
       aria-label="Антропометрія та ріст"
-      className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5 space-y-4"
+      className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5 space-y-4"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -375,8 +376,11 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
       {!isFormOpen && (
         <button
           type="button"
-          onClick={openForm}
-          className="w-full min-h-[50px] rounded-2xl px-4 bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-bold flex items-center justify-center gap-2 active:scale-[0.985] transition cursor-pointer"
+          onClick={() => {
+            triggerHaptic(15);
+            openForm();
+          }}
+          className="w-full min-h-[50px] rounded-2xl px-4 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 dark:from-emerald-400 dark:to-emerald-500 dark:hover:from-emerald-300 dark:hover:to-emerald-400 text-white dark:text-slate-950 text-sm font-bold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 shadow-sm shadow-emerald-500/20 cursor-pointer"
         >
           <Plus className="w-4 h-4 shrink-0" />
           <span>Додати замір</span>
@@ -387,7 +391,7 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
       {isFormOpen && (
         <div
           ref={formRef}
-          className="pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 space-y-3"
+          className="pt-3.5 border-t border-slate-200/80 dark:border-slate-700/60 space-y-3 animate-fadeIn"
         >
           <div className="grid grid-cols-2 gap-2.5">
             <div>
@@ -495,15 +499,21 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
-              onClick={handleSave}
-              className="min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-bold active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(15);
+                handleSave();
+              }}
+              className="min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-bold transition-all duration-150 active:scale-95 cursor-pointer"
             >
               Зберегти
             </button>
             <button
               type="button"
-              onClick={closeForm}
-              className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold active:scale-[0.98] transition cursor-pointer"
+              onClick={() => {
+                triggerHaptic(10);
+                closeForm();
+              }}
+              className="min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-all duration-150 active:scale-95 cursor-pointer"
             >
               Скасувати
             </button>
@@ -636,17 +646,21 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                       <button
                         type="button"
                         onClick={() => {
+                          triggerHaptic(15);
                           setConfirmDeleteId(null);
                           onDeleteRecord(item.id);
                         }}
-                        className="min-h-[36px] px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold active:scale-[0.95] transition cursor-pointer"
+                        className="min-h-[36px] px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all duration-150 active:scale-95 cursor-pointer"
                       >
                         Видалити
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[36px] px-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold active:scale-[0.95] transition cursor-pointer"
+                        onClick={() => {
+                          triggerHaptic(10);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="min-h-[36px] px-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all duration-150 active:scale-95 cursor-pointer"
                       >
                         Ні
                       </button>
@@ -654,10 +668,13 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setConfirmDeleteId(item.id)}
+                      onClick={() => {
+                        triggerHaptic(12);
+                        setConfirmDeleteId(item.id);
+                      }}
                       aria-label="Видалити замір"
                       title="Видалити замір"
-                      className="min-h-[44px] min-w-[44px] -mr-1.5 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 active:scale-[0.94] transition shrink-0 cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] -mr-1.5 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
