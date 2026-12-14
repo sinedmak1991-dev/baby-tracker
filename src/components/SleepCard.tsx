@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Moon, Sun } from 'lucide-react';
 import type { BabyEvent } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import { formatClockTime, formatDurationUk, formatStopwatch } from '../utils/time';
@@ -114,7 +114,7 @@ export const SleepCard: React.FC<SleepCardProps> = ({
 
         {isSleepSoon && (
           <div className="mt-2.5 inline-flex items-center justify-center gap-1.5 text-sm font-bold text-amber-700 dark:text-amber-300">
-            <Clock className="w-4 h-4 shrink-0" />
+            <Clock className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>Пора готуватися до сну</span>
           </div>
         )}
@@ -158,16 +158,12 @@ export const SleepCard: React.FC<SleepCardProps> = ({
       >
         {isSleeping ? (
           <>
-            <span aria-hidden="true" className="text-xl leading-none">
-              ☀️
-            </span>
+            <Sun className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Прокинувся</span>
           </>
         ) : (
           <>
-            <span aria-hidden="true" className="text-xl leading-none">
-              💤
-            </span>
+            <Moon className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Почати сон</span>
           </>
         )}

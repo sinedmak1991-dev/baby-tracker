@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Share, PlusSquare, MoreVertical, X } from 'lucide-react';
+import { Share, PlusSquare, MoreVertical, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export const PWAInstallButton: React.FC = () => {
@@ -45,9 +45,10 @@ export const PWAInstallButton: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <h3
                 id="pwa-guide-title"
-                className="text-lg font-bold text-slate-900 dark:text-slate-100"
+                className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-100"
               >
-                📲 Встановити на смартфон
+                <Smartphone className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Встановити на смартфон</span>
               </h3>
               <button
                 type="button"
@@ -113,9 +114,7 @@ export const PWAInstallButton: React.FC = () => {
         title="Встановити на головний екран"
         className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-200 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/70 dark:border-indigo-400/25 active:scale-[0.96] transition whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <span aria-hidden="true" className="text-sm leading-none">
-          📲
-        </span>
+        <Smartphone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
         <span>Встановити</span>
       </button>
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer, X } from 'lucide-react';
+import { FileText, Printer, X } from 'lucide-react';
 import type { BabyEvent, GrowthRecord } from '../types';
 import { pluralizeUk } from '../utils/analytics';
 import {
@@ -150,9 +150,10 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
             <div className="min-w-0">
               <h2
                 id="pediatrician-report-modal-title"
-                className="text-base font-bold text-slate-900 dark:text-slate-100 truncate"
+                className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-100 truncate"
               >
-                📄 Звіт для педіатра (PDF)
+                <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="truncate">Звіт для педіатра (PDF)</span>
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Попередній перегляд формату A4 · у вікні друку оберіть «Зберегти як PDF»

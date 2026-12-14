@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Ruler, Trash2 } from 'lucide-react';
 import type { GrowthRecord } from '../types';
 import { formatIsoDateLocal, formatShortDateUk } from '../utils/export';
 import { triggerHaptic } from '../utils/haptics';
@@ -260,8 +260,9 @@ export const GrowthCard: React.FC<GrowthCardProps> = ({
       className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5 space-y-4"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          📏 Ріст та вага
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Ріст та вага</span>
         </h2>
         <span className="text-xs text-slate-500 dark:text-slate-400">
           Антропометрія

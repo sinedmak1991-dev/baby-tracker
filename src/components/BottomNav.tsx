@@ -1,4 +1,5 @@
 import React from 'react';
+import { BarChart3, Home } from 'lucide-react';
 import { triggerHaptic } from '../utils/haptics';
 
 export type AppTab = 'tracker' | 'stats';
@@ -36,9 +37,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'
           }`}
         >
-          <span aria-hidden="true" className="text-base leading-none">
-            🏠
-          </span>
+          <Home className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Трекер</span>
         </button>
 
@@ -52,9 +51,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'
           }`}
         >
-          <span aria-hidden="true" className="text-base leading-none">
-            📊
-          </span>
+          <BarChart3 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Статистика</span>
         </button>
       </div>

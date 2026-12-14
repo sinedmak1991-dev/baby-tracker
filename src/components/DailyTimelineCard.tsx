@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Clock, X } from 'lucide-react';
 import type { BabyEvent } from '../types';
 import { addDaysLocal } from '../utils/analytics';
 import { triggerHaptic } from '../utils/haptics';
@@ -337,8 +337,9 @@ export const DailyTimelineCard: React.FC<DailyTimelineCardProps> = ({
       className="rounded-3xl bg-gradient-to-b from-white to-slate-50/90 dark:from-slate-800/95 dark:to-[#131d2f] border border-slate-200/80 dark:border-slate-700/50 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] p-4 sm:p-5"
     >
       <div className="flex items-baseline justify-between gap-2 mb-3.5">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-          🕒 Шкала доби
+        <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Шкала доби</span>
         </h2>
         <span className="text-xs text-slate-500 dark:text-slate-400">
           таймлайн за 7 днів

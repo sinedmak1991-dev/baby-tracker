@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftRight, Check } from 'lucide-react';
+import { ArrowLeftRight, Check, Milk, Zap } from 'lucide-react';
 import type { BabyEvent } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import { formatClockTime, formatStopwatch } from '../utils/time';
@@ -90,7 +90,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             }}
             className="w-full min-h-[56px] rounded-2xl px-5 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-base font-bold tracking-tight flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 disabled:opacity-60 shadow-md shadow-amber-500/25 cursor-pointer"
           >
-            <Check className="w-5 h-5 shrink-0" />
+            <Check className="w-5 h-5 shrink-0" strokeWidth={1.75} />
             <span>Завершити годування</span>
           </button>
 
@@ -103,7 +103,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             }}
             className="w-full min-h-[46px] rounded-2xl px-4 bg-white/85 hover:bg-white dark:bg-[#231c13]/90 dark:hover:bg-[#2f2518] border border-amber-200/90 dark:border-amber-400/30 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
           >
-            <ArrowLeftRight className="w-4 h-4 shrink-0" />
+            <ArrowLeftRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>{otherSideLabel}</span>
           </button>
         </div>
@@ -134,7 +134,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             triggerHaptic(15);
             onStartBreastTimer('feed_left');
           }}
-          className={`relative min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
+          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
             suggestLeft
               ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
@@ -150,8 +150,15 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
               Наступна
             </span>
           )}
-          <span aria-hidden="true" className="text-2xl leading-none">
-            🤱
+          <span
+            aria-hidden="true"
+            className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tracking-tight ${
+              suggestLeft
+                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/30'
+                : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            Л
           </span>
           <span className="text-sm font-semibold whitespace-nowrap">Ліва</span>
         </button>
@@ -164,7 +171,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             triggerHaptic(15);
             onStartBreastTimer('feed_right');
           }}
-          className={`relative min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
+          className={`relative min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
             suggestRight
               ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 dark:border-t-sky-300/40 text-sky-950 dark:text-sky-100 shadow-xs'
               : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
@@ -180,8 +187,15 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
               Наступна
             </span>
           )}
-          <span aria-hidden="true" className="text-2xl leading-none">
-            🤱
+          <span
+            aria-hidden="true"
+            className={`w-10 h-10 rounded-full flex items-center justify-center text-base font-bold tracking-tight ${
+              suggestRight
+                ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/30'
+                : 'bg-slate-200/75 dark:bg-white/10 text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            П
           </span>
           <span className="text-sm font-semibold whitespace-nowrap">Права</span>
         </button>
@@ -194,10 +208,13 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             triggerHaptic(15);
             onOpenBottle();
           }}
-          className="min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
+          className="min-h-[92px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1.5 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100 transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer"
         >
-          <span aria-hidden="true" className="text-2xl leading-none">
-            🍼
+          <span
+            aria-hidden="true"
+            className="w-10 h-10 rounded-full flex items-center justify-center bg-sky-500/15 text-sky-600 dark:text-sky-400"
+          >
+            <Milk className="w-5 h-5" strokeWidth={1.75} />
           </span>
           <span className="text-sm font-semibold whitespace-nowrap">Пляшечка</span>
         </button>
@@ -212,9 +229,10 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             triggerHaptic(15);
             onLogBreastInstant(nextSuggestedSide);
           }}
-          className="min-h-[36px] text-xs font-medium text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 transition-all duration-150 active:scale-95 text-left cursor-pointer"
+          className="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 transition-all duration-150 active:scale-95 text-left cursor-pointer"
         >
-          ⚡ Записати без таймера
+          <Zap className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Записати без таймера</span>
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">

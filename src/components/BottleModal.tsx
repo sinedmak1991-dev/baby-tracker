@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Milk, X } from 'lucide-react';
 import type { BottleUnit } from '../types';
 import { formatBottleUnit } from '../utils/time';
 
@@ -87,9 +87,15 @@ export const BottleModal: React.FC<BottleModalProps> = ({
         <div className="flex items-center justify-between gap-3 mb-4">
           <h3
             id="bottle-modal-title"
-            className="text-lg font-bold text-slate-900 dark:text-slate-100"
+            className="flex items-center gap-2.5 text-lg font-bold text-slate-900 dark:text-slate-100"
           >
-            🍼 Годування з пляшечки
+            <span
+              aria-hidden="true"
+              className="w-8 h-8 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0"
+            >
+              <Milk className="w-4 h-4" strokeWidth={1.75} />
+            </span>
+            <span>Годування з пляшечки</span>
           </h3>
           <button
             type="button"

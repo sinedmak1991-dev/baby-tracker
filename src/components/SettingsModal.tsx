@@ -198,8 +198,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={onOpenPediatricianReport}
             className="w-full min-h-[50px] px-4 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border border-slate-200/90 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
           >
-            <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <span>📄 Звіт для педіатра (PDF)</span>
+            <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} />
+            <span>Звіт для педіатра (PDF)</span>
           </button>
 
           <button
@@ -207,8 +207,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={onDownloadJsonBackup}
             className="w-full min-h-[50px] px-4 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border border-slate-200/90 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
           >
-            <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>💾 Резервна копія даних (JSON)</span>
+            <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.75} />
+            <span>Резервна копія даних (JSON)</span>
           </button>
 
           <div className="rounded-2xl bg-slate-50/80 dark:bg-[#0f172a]/70 border border-slate-200/60 dark:border-slate-800 px-3.5 py-2.5 text-[11px] text-slate-600 dark:text-slate-400 flex flex-col gap-0.5 tabular-nums">

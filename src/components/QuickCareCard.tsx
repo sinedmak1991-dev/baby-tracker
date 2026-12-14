@@ -1,4 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  Bath,
+  CircleDot,
+  Droplet,
+  Droplets,
+  FileText,
+  Pill,
+  Thermometer,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
 import type { EventType } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -20,7 +31,8 @@ interface QuickCareCardProps {
 
 interface CareButtonItem {
   key: string;
-  emoji: string;
+  Icon: LucideIcon;
+  badgeClass: string;
   title: string;
   subtitle?: string;
   isActive?: boolean;
@@ -156,7 +168,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
   const buttons: CareButtonItem[] = [
     {
       key: 'diaper_wet',
-      emoji: '🧷',
+      Icon: Droplet,
+      badgeClass: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
       title: 'Підгузок',
       subtitle: 'мокрий',
       onClick: () => {
@@ -166,7 +179,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     },
     {
       key: 'diaper_dirty',
-      emoji: '💩',
+      Icon: CircleDot,
+      badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
       title: 'Підгузок',
       subtitle: 'брудний',
       onClick: () => {
@@ -176,21 +190,24 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     },
     {
       key: 'vitamin_d',
-      emoji: '💧',
+      Icon: Droplets,
+      badgeClass: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
       title: 'Вітаміни',
       isActive: activePanel === 'vitamins',
       onClick: () => togglePanel('vitamins'),
     },
     {
       key: 'medicine',
-      emoji: '💊',
+      Icon: Pill,
+      badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
       title: 'Ліки',
       isActive: activePanel === 'medicine',
       onClick: () => togglePanel('medicine'),
     },
     {
       key: 'spit_up',
-      emoji: '🤮',
+      Icon: Waves,
+      badgeClass: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
       title: 'Зригування',
       onClick: () => {
         if (activePanel) closePanel();
@@ -199,7 +216,8 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     },
     {
       key: 'bath',
-      emoji: '🛁',
+      Icon: Bath,
+      badgeClass: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
       title: 'Купання',
       onClick: () => {
         if (activePanel) closePanel();
@@ -208,14 +226,16 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
     },
     {
       key: 'temperature',
-      emoji: '🌡️',
+      Icon: Thermometer,
+      badgeClass: 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
       title: 'Температура',
       isActive: activePanel === 'temperature',
       onClick: () => togglePanel('temperature'),
     },
     {
       key: 'note',
-      emoji: '📝',
+      Icon: FileText,
+      badgeClass: 'bg-slate-500/15 dark:bg-slate-500/20 text-slate-600 dark:text-slate-300',
       title: 'Нотатка',
       isActive: activePanel === 'note',
       onClick: () => togglePanel('note'),
@@ -232,35 +252,41 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
       </h2>
 
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-        {buttons.map((btn) => (
-          <button
-            key={btn.key}
-            type="button"
-            disabled={isSaving}
-            aria-expanded={btn.isActive !== undefined ? btn.isActive : undefined}
-            onClick={() => {
-              triggerHaptic(15);
-              btn.onClick();
-            }}
-            className={`min-h-[78px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
-              btn.isActive
-                ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 dark:border-t-indigo-300/40 text-indigo-950 dark:text-indigo-100 shadow-xs'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
-            }`}
-          >
-            <span aria-hidden="true" className="text-xl leading-none">
-              {btn.emoji}
-            </span>
-            <span className="text-[11px] sm:text-xs font-semibold leading-tight text-center tracking-[-0.01em] max-w-full px-0.5">
-              {btn.title}
-            </span>
-            {btn.subtitle && (
-              <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-none text-center">
-                {btn.subtitle}
+        {buttons.map((btn) => {
+          const IconComponent = btn.Icon;
+          return (
+            <button
+              key={btn.key}
+              type="button"
+              disabled={isSaving}
+              aria-expanded={btn.isActive !== undefined ? btn.isActive : undefined}
+              onClick={() => {
+                triggerHaptic(15);
+                btn.onClick();
+              }}
+              className={`min-h-[84px] rounded-2xl px-1 py-2.5 flex flex-col items-center justify-center gap-1.5 border transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
+                btn.isActive
+                  ? 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-400 dark:border-indigo-400/60 dark:border-t-indigo-300/40 text-indigo-950 dark:text-indigo-100 shadow-xs'
+                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032]/90 dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${btn.badgeClass}`}
+              >
+                <IconComponent className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </span>
-            )}
-          </button>
-        ))}
+              <span className="text-[11px] sm:text-xs font-semibold leading-tight text-center tracking-[-0.01em] max-w-full px-0.5">
+                {btn.title}
+              </span>
+              {btn.subtitle && (
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-none text-center">
+                  {btn.subtitle}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Inline expandable panel for Vitamins */}
@@ -272,9 +298,10 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           <div className="space-y-3">
             <label
               htmlFor="inline-vitamins-input"
-              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
             >
-              💧 Вітаміни
+              <Droplets className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Вітаміни</span>
             </label>
             <input
               ref={vitaminsInputRef}
@@ -334,9 +361,10 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           <div className="space-y-3">
             <label
               htmlFor="inline-medicine-input"
-              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
             >
-              💊 Ліки
+              <Pill className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Ліки</span>
             </label>
             <input
               ref={medicineInputRef}
@@ -396,9 +424,10 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           <form onSubmit={handleNoteSubmit} className="space-y-3">
             <label
               htmlFor="inline-note-input"
-              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
             >
-              📝 Нова нотатка
+              <FileText className="w-4 h-4 text-slate-500 dark:text-slate-300 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Нова нотатка</span>
             </label>
             <input
               ref={noteInputRef}
@@ -454,9 +483,10 @@ export const QuickCareCard: React.FC<QuickCareCardProps> = ({
           <form onSubmit={handleTempSubmit} className="space-y-3">
             <label
               htmlFor="inline-temp-input"
-              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
             >
-              🌡️ Температура (°C, можна залишити порожнім)
+              <Thermometer className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Температура (°C, можна залишити порожнім)</span>
             </label>
 
             <div className="grid grid-cols-6 gap-1.5">

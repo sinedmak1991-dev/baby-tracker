@@ -1,5 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  CircleDot,
+  ClipboardList,
+  Copy,
+  Droplet,
+} from 'lucide-react';
 import type { BabyEvent, GrowthRecord } from '../types';
 import { triggerHaptic } from '../utils/haptics';
 import {
@@ -177,7 +187,7 @@ export const StatsView: React.FC<StatsViewProps> = ({
     });
 
     const lines: string[] = [
-      `📋 Звіт за ${dateHeader}`,
+      `Звіт за ${dateHeader}`,
       '',
       'Підсумки доби:',
       `• Загальний сон: ${sleepPrimary} (${sleepSecondary})`,
@@ -389,15 +399,21 @@ export const StatsView: React.FC<StatsViewProps> = ({
             </p>
             <div className="mt-2">
               <div className="flex items-center gap-3 text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums leading-snug">
-                <span className="inline-flex items-center gap-1">
-                  <span aria-hidden="true" className="text-base">
-                    🧷
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0"
+                  >
+                    <Droplet className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </span>
                   <span>{summary.wetDiaperCount}</span>
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span aria-hidden="true" className="text-base">
-                    💩
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-6 h-6 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"
+                  >
+                    <CircleDot className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </span>
                   <span>{summary.dirtyDiaperCount}</span>
                 </span>
@@ -566,8 +582,11 @@ export const StatsView: React.FC<StatsViewProps> = ({
           }}
           className="w-full min-h-[56px] rounded-2xl px-4 bg-gradient-to-b from-white to-slate-50/90 hover:from-slate-50 hover:to-slate-100/80 dark:from-slate-800/95 dark:to-[#131d2f] dark:hover:from-slate-800 dark:hover:to-[#1b273d] border border-slate-200/80 dark:border-slate-700/60 dark:border-t-white/10 shadow-sm dark:shadow-[0_10px_28px_-14px_rgba(2,6,23,0.75)] flex items-center justify-between gap-3 text-left transition-all duration-150 active:scale-95 cursor-pointer"
         >
-          <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-            📋 Історія за обраний день ({dayEventsCount} {dayEventsWord})
+          <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            <ClipboardList className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              Історія за обраний день ({dayEventsCount} {dayEventsWord})
+            </span>
           </span>
           {isHistoryOpen ? (
             <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" />
@@ -629,11 +648,14 @@ export const StatsView: React.FC<StatsViewProps> = ({
             >
               {copiedJustNow ? (
                 <>
-                  <Check className="w-4 h-4 shrink-0" />
+                  <Check className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                   <span>Звіт за {selectedDayTitle.toLowerCase()} скопійовано</span>
                 </>
               ) : (
-                <span>📥 Скопіювати звіт для лікаря ({selectedDayTitle})</span>
+                <>
+                  <Copy className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Скопіювати звіт для лікаря ({selectedDayTitle})</span>
+                </>
               )}
             </button>
 
