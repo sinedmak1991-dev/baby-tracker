@@ -13,7 +13,10 @@ import {
   type ReportPeriod,
 } from '../utils/export';
 import { triggerHaptic } from '../utils/haptics';
-import { exportReportElementToPdf } from '../utils/pdfGenerator';
+import {
+  exportReportElementToPdf,
+  preloadPdfLibraries,
+} from '../utils/pdfGenerator';
 import { formatDurationUk } from '../utils/time';
 import {
   computeGrowthSnapshot,
@@ -93,6 +96,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
     if (!isOpen) return;
     setGeneratedAt(Date.now());
     setPdfError(null);
+    preloadPdfLibraries();
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
     };
@@ -124,7 +128,11 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
       await exportReportElementToPdf(reportSheetRef.current, filename);
     } catch (err) {
       console.error('PDF export error:', err);
-      setPdfError('Не вдалося сформувати PDF. Спробуйте кнопку друку поруч.');
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Не вдалося сформувати PDF-файл. Спробуйте ще раз або скористайтесь кнопкою друку.';
+      setPdfError(message);
     } finally {
       setIsGeneratingPdf(false);
     }
