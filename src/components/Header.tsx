@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white dark:bg-[#0b1120] border-b border-slate-200 dark:border-slate-800/80 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3">
+    <header className="app-header w-full border-b border-slate-200 dark:border-slate-800/80">
       <div className="mx-auto max-w-[480px] px-4">
         <div className="min-h-[44px] flex items-center justify-between gap-2">
           <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight whitespace-nowrap truncate">

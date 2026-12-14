@@ -16,6 +16,15 @@
     display: none;
   }
 
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-x: clip;
+    background-color: #0b1120;
+  }
+
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
@@ -24,6 +33,25 @@
 
   body {
     overscroll-behavior-y: contain;
+  }
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.dark .app-header {
+  background-color: #0b1120;
+}
+
+@media all and (display-mode: standalone) {
+  .app-header {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
   }
 }
 
