@@ -95,14 +95,14 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 shadow-xs dark:shadow-slate-950/30">
-      <div className="mx-auto max-w-[480px] px-4 pt-1.5 pb-2">
+    <header className="sticky top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10 shadow-xs dark:shadow-slate-950/30">
+      <div className="mx-auto max-w-[480px] px-4 pb-2.5">
         <div className="min-h-[44px] flex items-center justify-between gap-2">
           <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap truncate">
             Малятко
           </h1>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <PWAInstallButton />
             <button
               type="button"
@@ -112,9 +112,9 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Налаштування вікна неспання"
               title="Налаштування"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border border-slate-200/80 bg-slate-900/5 hover:bg-slate-900/10 text-slate-700 hover:text-slate-950 dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/10 dark:text-slate-200 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
             >
-              <Settings className="w-[19px] h-[19px]" />
+              <Settings className="w-5 h-5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
@@ -124,14 +124,18 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label={isDark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
               title={isDark ? 'Світла тема' : 'Темна тема'}
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-white/10 transition-all duration-150 active:scale-95 cursor-pointer"
+              className="min-h-[42px] min-w-[42px] p-2.5 flex items-center justify-center rounded-xl border border-slate-200/80 bg-slate-900/5 hover:bg-slate-900/10 text-slate-700 hover:text-slate-950 dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/10 dark:text-slate-200 dark:hover:text-white transition-all duration-150 active:scale-95 cursor-pointer"
             >
-              {isDark ? <Sun className="w-[19px] h-[19px]" /> : <Moon className="w-[19px] h-[19px]" />}
+              {isDark ? (
+                <Sun className="w-5 h-5" strokeWidth={1.75} />
+              ) : (
+                <Moon className="w-5 h-5" strokeWidth={1.75} />
+              )}
             </button>
           </div>
         </div>
 
-        <div className="mt-0.5 flex items-center min-h-[16px]">
+        <div className="mt-1 flex items-center min-h-[16px]">
           {renderSyncIndicator()}
         </div>
       </div>
