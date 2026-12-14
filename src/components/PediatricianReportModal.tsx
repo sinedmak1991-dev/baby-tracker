@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, Printer, X } from 'lucide-react';
+import { Download, FileText, Loader2, Printer, X } from 'lucide-react';
 import type { BabyEvent, GrowthRecord } from '../types';
 import { pluralizeUk } from '../utils/analytics';
 import {
@@ -12,6 +12,8 @@ import {
   formatShortDateUk,
   type ReportPeriod,
 } from '../utils/export';
+import { triggerHaptic } from '../utils/haptics';
+import { exportReportElementToPdf } from '../utils/pdfGenerator';
 import { formatDurationUk } from '../utils/time';
 import {
   computeGrowthSnapshot,
@@ -80,13 +82,17 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
 }) => {
   const [period, setPeriod] = useState<ReportPeriod>('7d');
   const [generatedAt, setGeneratedAt] = useState<number>(() => Date.now());
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
+  const reportSheetRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
     setGeneratedAt(Date.now());
+    setPdfError(null);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
     };
@@ -106,7 +112,26 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
 
   if (!isOpen || !report) return null;
 
+  const handleGeneratePdf = async () => {
+    if (isGeneratingPdf || !reportSheetRef.current) return;
+    triggerHaptic(15);
+    setPdfError(null);
+    setIsGeneratingPdf(true);
+
+    try {
+      const dateSlug = formatIsoDateLocal(generatedAt);
+      const filename = `zvit-pediatru-${dateSlug}.pdf`;
+      await exportReportElementToPdf(reportSheetRef.current, filename);
+    } catch (err) {
+      console.error('PDF export error:', err);
+      setPdfError('Не вдалося сформувати PDF. Спробуйте кнопку друку поруч.');
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
   const handlePrint = () => {
+    triggerHaptic(15);
     const prevTitle = document.title;
     const dateSlug = formatIsoDateLocal(generatedAt);
     document.title = `Малятко — Звіт для педіатра (${dateSlug})`;
@@ -160,7 +185,7 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                 <span className="truncate">Звіт для педіатра (PDF)</span>
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Попередній перегляд формату A4 · у вікні друку оберіть «Зберегти як PDF»
+                Попередній перегляд формату A4 · збереження або відправка файлу PDF
               </p>
             </div>
             <button
@@ -185,8 +210,12 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setPeriod(opt.id)}
-                    className={`min-h-[40px] px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-semibold leading-tight text-center transition-all duration-150 active:scale-95 cursor-pointer ${
+                    disabled={isGeneratingPdf}
+                    onClick={() => {
+                      setPeriod(opt.id);
+                      setPdfError(null);
+                    }}
+                    className={`min-h-[40px] px-1 sm:px-2 rounded-xl text-[11px] sm:text-xs font-semibold leading-tight text-center transition-all duration-150 active:scale-95 disabled:opacity-60 cursor-pointer ${
                       active
                         ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
@@ -198,21 +227,54 @@ export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = (
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="min-h-[44px] px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shrink-0 cursor-pointer"
-            >
-              <Printer className="w-4 h-4 shrink-0" />
-              <span>Друкувати / PDF</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handleGeneratePdf}
+                className="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-70 cursor-pointer"
+              >
+                {isGeneratingPdf ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={2} />
+                    <span>Формування PDF...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span>Зберегти PDF</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={isGeneratingPdf}
+                onClick={handlePrint}
+                title="Друк на принтері (ПК)"
+                aria-label="Друк на принтері"
+                className="min-h-[44px] min-w-[44px] px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-95 transition disabled:opacity-60 shrink-0 cursor-pointer"
+              >
+                <Printer className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Друк</span>
+              </button>
+            </div>
           </div>
+
+          {pdfError && (
+            <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              {pdfError}
+            </p>
+          )}
         </div>
 
         {/* Scrollable report preview area */}
         <div className="print-report-body flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 bg-slate-100/80 dark:bg-[#0f172a]/70">
         {/* Clean light A4 Printable Report Sheet (always light theme, even in dark mode) */}
-        <article className="print-report-sheet rounded-2xl bg-white text-slate-900 border border-slate-200 p-4 sm:p-8 shadow-sm">
+        <article
+          ref={reportSheetRef}
+          className="print-report-sheet rounded-2xl bg-white text-slate-900 border border-slate-200 p-4 sm:p-8 shadow-sm"
+        >
           {/* Document Header */}
           <header className="border-b-2 border-slate-900 pb-4 mb-5">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
