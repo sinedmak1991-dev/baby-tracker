@@ -1,0 +1,583 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Printer, X } from 'lucide-react';
+import type { BabyEvent, GrowthRecord } from '../types';
+import { pluralizeUk } from '../utils/analytics';
+import {
+  buildPediatricianReport,
+  formatDateTimeUk,
+  formatEventTimeRange,
+  formatIsoDateLocal,
+  formatReportEventDescription,
+  formatShortDateUk,
+  type ReportPeriod,
+} from '../utils/export';
+import { formatDurationUk } from '../utils/time';
+import {
+  computeGrowthSnapshot,
+  formatSignedCm,
+  formatSignedGrams,
+  formatWeightGrams,
+} from './GrowthCard';
+
+interface PediatricianReportModalProps {
+  isOpen: boolean;
+  events: BabyEvent[];
+  growthRecords: GrowthRecord[];
+  onClose: () => void;
+}
+
+const PERIOD_OPTIONS: { id: ReportPeriod; shortLabel: string; fullLabel: string }[] = [
+  { id: '7d', shortLabel: '7 днів', fullLabel: 'За останні 7 днів' },
+  { id: '30d', shortLabel: '30 днів', fullLabel: 'За останні 30 днів' },
+  { id: 'all', shortLabel: 'Весь період', fullLabel: 'За весь завантажений період' },
+];
+
+function getHighlightStyle(type: BabyEvent['type']): {
+  rowBg: string;
+  badgeClass: string;
+  badgeText: string;
+} | null {
+  switch (type) {
+    case 'temperature':
+      return {
+        rowBg: 'bg-rose-50/90 border-l-[3px] border-l-rose-500',
+        badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+        badgeText: 'Температура',
+      };
+    case 'medicine':
+      return {
+        rowBg: 'bg-violet-50/90 border-l-[3px] border-l-violet-500',
+        badgeClass: 'bg-violet-100 text-violet-800 border-violet-200',
+        badgeText: 'Ліки',
+      };
+    case 'vitamin_d':
+      return {
+        rowBg: 'bg-sky-50/90 border-l-[3px] border-l-sky-500',
+        badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+        badgeText: 'Вітаміни',
+      };
+    case 'note':
+      return {
+        rowBg: 'bg-amber-50/90 border-l-[3px] border-l-amber-500',
+        badgeClass: 'bg-amber-100 text-amber-900 border-amber-200',
+        badgeText: 'Нотатка',
+      };
+    default:
+      return null;
+  }
+}
+
+export const PediatricianReportModal: React.FC<PediatricianReportModalProps> = ({
+  isOpen,
+  events,
+  growthRecords,
+  onClose,
+}) => {
+  const [period, setPeriod] = useState<ReportPeriod>('7d');
+  const [generatedAt, setGeneratedAt] = useState<number>(() => Date.now());
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setGeneratedAt(Date.now());
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen]);
+
+  const report = useMemo(() => {
+    if (!isOpen) return null;
+    return buildPediatricianReport(events, period, generatedAt);
+  }, [isOpen, events, period, generatedAt]);
+
+  const growthSnapshot = useMemo(
+    () => computeGrowthSnapshot(growthRecords),
+    [growthRecords]
+  );
+
+  if (!isOpen || !report) return null;
+
+  const handlePrint = () => {
+    const prevTitle = document.title;
+    const dateSlug = formatIsoDateLocal(generatedAt);
+    document.title = `Малятко — Звіт для педіатра (${dateSlug})`;
+
+    const restoreTitle = () => {
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+    window.addEventListener('afterprint', restoreTitle);
+
+    window.print();
+    // Fallback restore in browsers where afterprint is delayed or unsupported
+    window.setTimeout(restoreTitle, 2000);
+  };
+
+  const bottleTotalsText = (() => {
+    const parts: string[] = [];
+    if (report.totalBottleMl > 0) parts.push(`${report.totalBottleMl} мл`);
+    if (report.totalBottleG > 0) parts.push(`${report.totalBottleG} г`);
+    return parts.join(' + ');
+  })();
+
+  const eventsWord = pluralizeUk(
+    report.filteredEvents.length,
+    'запис',
+    'записи',
+    'записів'
+  );
+
+  return createPortal(
+    <div
+      className="print-report-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm overflow-y-auto p-2 sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pediatrician-report-modal-title"
+    >
+      <div
+        className="mx-auto w-full max-w-[820px] space-y-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Screen-only toolbar (hidden in @media print) */}
+        <div className="no-print sticky top-0 z-20 rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/60 p-4 shadow-xl space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2
+                id="pediatrician-report-modal-title"
+                className="text-base font-bold text-slate-900 dark:text-slate-100 truncate"
+              >
+                📄 Звіт для педіатра (PDF)
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Попередній перегляд формату A4 · у вікні друку оберіть «Зберегти як PDF»
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Закрити"
+              className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 transition shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div
+              role="group"
+              aria-label="Період звіту"
+              className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-[#0f172a] border border-slate-200/70 dark:border-slate-700/60 flex-1"
+            >
+              {PERIOD_OPTIONS.map((opt) => {
+                const active = period === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPeriod(opt.id)}
+                    className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="min-h-[46px] px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition shrink-0 cursor-pointer"
+            >
+              <Printer className="w-4 h-4 shrink-0" />
+              <span>Друкувати / PDF</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Clean light A4 Printable Report Sheet (always light theme, even in dark mode) */}
+        <article className="print-report-sheet rounded-3xl bg-white text-slate-900 border border-slate-200 p-5 sm:p-8 shadow-2xl">
+          {/* Document Header */}
+          <header className="border-b-2 border-slate-900 pb-4 mb-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Медичний щоденник спостереження
+                </p>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-950 leading-tight mt-0.5">
+                  Щоденник сну, годування та догляду — Малятко
+                </h1>
+              </div>
+              <div className="text-xs text-slate-600 sm:text-right tabular-nums shrink-0">
+                <div>
+                  <span className="font-semibold text-slate-800">Дата формування:</span>{' '}
+                  {formatDateTimeUk(generatedAt)}
+                </div>
+                <div className="mt-0.5">
+                  <span className="font-semibold text-slate-800">Період:</span>{' '}
+                  {report.periodLabel} ({formatShortDateUk(report.rangeStart)} –{' '}
+                  {formatShortDateUk(report.rangeEnd)})
+                </div>
+              </div>
+            </div>
+
+            {/* Latest Anthropometry Line in Report Header */}
+            {(growthSnapshot.latestWeight ||
+              growthSnapshot.latestHeight ||
+              growthSnapshot.latestHead) && (
+              <div className="mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-800 tabular-nums">
+                <span className="font-bold text-slate-900">Антропометрія:</span>
+                {growthSnapshot.latestWeight && (
+                  <span>
+                    Вага:{' '}
+                    <strong className="text-slate-950">
+                      {formatWeightGrams(growthSnapshot.latestWeight.weightGrams)}
+                    </strong>
+                    {growthSnapshot.weightDeltaGrams !== null
+                      ? ` (${formatSignedGrams(growthSnapshot.weightDeltaGrams)}${
+                          growthSnapshot.weightDeltaDays &&
+                          growthSnapshot.weightDeltaDays > 0
+                            ? ` за ${growthSnapshot.weightDeltaDays} дн.`
+                            : ''
+                        })`
+                      : ''}
+                    <span className="text-slate-500">
+                      {' '}
+                      від {formatShortDateUk(growthSnapshot.latestWeight.startTime)}
+                    </span>
+                  </span>
+                )}
+                {growthSnapshot.latestHeight && (
+                  <span>
+                    Зріст:{' '}
+                    <strong className="text-slate-950">
+                      {growthSnapshot.latestHeight.heightCm.toFixed(1)} см
+                    </strong>
+                    {growthSnapshot.heightDeltaCm !== null
+                      ? ` (${formatSignedCm(growthSnapshot.heightDeltaCm)})`
+                      : ''}
+                  </span>
+                )}
+                {growthSnapshot.latestHead && (
+                  <span>
+                    Голова:{' '}
+                    <strong className="text-slate-950">
+                      {growthSnapshot.latestHead.headCm.toFixed(1)} см
+                    </strong>
+                    {growthSnapshot.headDeltaCm !== null
+                      ? ` (${formatSignedCm(growthSnapshot.headDeltaCm)})`
+                      : ''}
+                  </span>
+                )}
+              </div>
+            )}
+          </header>
+
+          {/* Compact Period Overview Strip */}
+          <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6 print-avoid-break">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-medium text-slate-500">
+                Середній сон / добу
+              </div>
+              <div className="mt-1 text-base font-bold text-slate-950 tabular-nums">
+                {report.avgSleepMsPerDay > 0
+                  ? formatDurationUk(report.avgSleepMsPerDay)
+                  : '—'}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-medium text-slate-500">
+                Годувань за період
+              </div>
+              <div className="mt-1 text-base font-bold text-slate-950 tabular-nums">
+                {report.totalFeeds}
+                {bottleTotalsText ? (
+                  <span className="text-xs font-semibold text-slate-600">
+                    {' '}
+                    · {bottleTotalsText}
+                  </span>
+                ) : null}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+                Грудь: {report.totalBreastFeeds} · Пляшечка: {report.totalBottleFeeds}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-medium text-slate-500">
+                Підгузки (мокрі / брудні)
+              </div>
+              <div className="mt-1 text-base font-bold text-slate-950 tabular-nums">
+                {report.totalWetDiapers} / {report.totalDirtyDiapers}
+              </div>
+              <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+                Всього записів: {report.filteredEvents.length} {eventsWord}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="text-[11px] font-medium text-slate-500">
+                Темп. / Ліки / Вітаміни / Нотатки
+              </div>
+              <div className="mt-1 text-base font-bold text-slate-950 tabular-nums">
+                {report.totalTempCount} / {report.totalMedCount} / {report.totalVitaminCount} /{' '}
+                {report.totalNoteCount}
+              </div>
+            </div>
+          </section>
+
+          {/* 1. Daily Summary Table */}
+          <section className="mb-6">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
+              1. Зведена таблиця по днях
+            </h2>
+
+            {report.days.length === 0 ? (
+              <p className="text-xs text-slate-500 border border-slate-200 rounded-xl p-4">
+                За обраний період записів немає.
+              </p>
+            ) : (
+              <div className="overflow-x-auto print:overflow-visible rounded-xl border border-slate-300">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-800">
+                      <th className="py-2 px-2.5 whitespace-nowrap">Дата</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Загальний сон</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">
+                        Годування + пляшечка
+                      </th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">
+                        Підгузки (мокр. / бруд.)
+                      </th>
+                      <th className="py-2 px-2.5">Температура / Ліки / Вітаміни</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {report.days.map((day) => {
+                      const bottleParts: string[] = [];
+                      if (day.summary.totalBottleMl > 0) {
+                        bottleParts.push(`${day.summary.totalBottleMl} мл`);
+                      }
+                      if (day.summary.totalBottleG > 0) {
+                        bottleParts.push(`${day.summary.totalBottleG} г`);
+                      }
+                      const bottleSuffix =
+                        bottleParts.length > 0 ? ` (${bottleParts.join(' + ')})` : '';
+
+                      const medCells: string[] = [];
+                      if (day.temperatures.length > 0) {
+                        medCells.push(`Темп.: ${day.temperatures.join(', ')}`);
+                      }
+                      if (day.medicines.length > 0) {
+                        medCells.push(`Ліки: ${day.medicines.join(', ')}`);
+                      }
+                      if (day.vitamins.length > 0) {
+                        medCells.push(`Вітаміни: ${day.vitamins.join(', ')}`);
+                      }
+
+                      return (
+                        <tr key={day.dayStart} className="align-top">
+                          <td className="py-2 px-2.5 font-semibold text-slate-900 whitespace-nowrap tabular-nums">
+                            {day.dateLabel}{' '}
+                            <span className="font-normal text-slate-500">
+                              ({day.weekdayLabel})
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 whitespace-nowrap tabular-nums text-slate-900">
+                            {day.summary.totalSleepMs > 0 ? (
+                              <>
+                                <span className="font-semibold">
+                                  {formatDurationUk(day.summary.totalSleepMs)}
+                                </span>
+                                <span className="text-slate-500">
+                                  {' '}
+                                  ({day.summary.sleepCount})
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2.5 whitespace-nowrap tabular-nums text-slate-900">
+                            {day.summary.feedCount > 0 ? (
+                              <>
+                                <span className="font-semibold">
+                                  {day.summary.feedCount}
+                                </span>
+                                {bottleSuffix ? (
+                                  <span className="text-slate-700">{bottleSuffix}</span>
+                                ) : null}
+                              </>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2.5 whitespace-nowrap tabular-nums text-slate-900">
+                            {day.summary.wetDiaperCount > 0 ||
+                            day.summary.dirtyDiaperCount > 0 ? (
+                              <span>
+                                {day.summary.wetDiaperCount} /{' '}
+                                {day.summary.dirtyDiaperCount}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2.5 text-slate-800 leading-snug">
+                            {medCells.length > 0 ? (
+                              <div className="space-y-0.5">
+                                {day.temperatures.length > 0 && (
+                                  <div className="font-semibold text-rose-700">
+                                    Темп.: {day.temperatures.join(', ')}
+                                  </div>
+                                )}
+                                {day.medicines.length > 0 && (
+                                  <div className="font-medium text-violet-800">
+                                    Ліки: {day.medicines.join(', ')}
+                                  </div>
+                                )}
+                                {day.vitamins.length > 0 && (
+                                  <div className="text-sky-800">
+                                    Вітаміни: {day.vitamins.join(', ')}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* 2. Highlighted Clinical Entries (Temperature, Medicines, Vitamins, Notes) */}
+          {report.highlightedEvents.length > 0 && (
+            <section className="mb-6">
+              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
+                2. Важливі медичні записи та нотатки
+              </h2>
+              <div className="rounded-xl border border-slate-300 divide-y divide-slate-200 overflow-hidden">
+                {report.highlightedEvents.map((ev) => {
+                  const style = getHighlightStyle(ev.type);
+                  return (
+                    <div
+                      key={`hl-${ev.id}`}
+                      className={`px-3 py-2 flex items-baseline gap-2.5 text-xs print-avoid-break ${
+                        style ? style.rowBg : ''
+                      }`}
+                    >
+                      <span className="font-mono tabular-nums font-semibold text-slate-700 whitespace-nowrap shrink-0">
+                        {formatDateTimeUk(ev.startTime)}
+                      </span>
+                      {style && (
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap shrink-0 ${style.badgeClass}`}
+                        >
+                          {style.badgeText}
+                        </span>
+                      )}
+                      <span className="font-medium text-slate-950 break-words">
+                        {formatReportEventDescription(ev)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 3. Full Chronological Event & Notes Journal */}
+          <section>
+            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-900 mb-2.5">
+              {report.highlightedEvents.length > 0 ? '3.' : '2.'} Детальний журнал подій та
+              нотаток
+            </h2>
+
+            {report.days.every((d) => d.events.length === 0) ? (
+              <p className="text-xs text-slate-500 border border-slate-200 rounded-xl p-4">
+                За обраний період детальних подій не зафіксовано.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {report.days
+                  .filter((day) => day.events.length > 0)
+                  .map((day) => (
+                    <div
+                      key={`journal-${day.dayStart}`}
+                      className="rounded-xl border border-slate-300 overflow-hidden"
+                    >
+                      <div className="bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
+                        <span>
+                          {day.dateLabel} ({day.weekdayLabel})
+                        </span>
+                        <span className="font-medium text-slate-600 tabular-nums">
+                          {day.events.length}{' '}
+                          {pluralizeUk(day.events.length, 'подія', 'події', 'подій')}
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-200">
+                        {day.events.map((ev) => {
+                          const style = getHighlightStyle(ev.type);
+                          return (
+                            <div
+                              key={ev.id}
+                              className={`px-3 py-1.5 flex items-baseline gap-3 text-xs print-avoid-break ${
+                                style ? style.rowBg : 'bg-white'
+                              }`}
+                            >
+                              <span className="font-mono tabular-nums text-[11px] font-semibold text-slate-600 whitespace-nowrap shrink-0 min-w-[116px]">
+                                {formatEventTimeRange(ev, generatedAt)}
+                              </span>
+                              <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-1.5">
+                                {style && (
+                                  <span
+                                    className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold leading-none whitespace-nowrap ${style.badgeClass}`}
+                                  >
+                                    {style.badgeText}
+                                  </span>
+                                )}
+                                <span
+                                  className={`break-words ${
+                                    style
+                                      ? 'font-semibold text-slate-950'
+                                      : 'text-slate-800'
+                                  }`}
+                                >
+                                  {formatReportEventDescription(ev)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </section>
+
+          <footer className="mt-6 pt-3 border-t border-slate-200 text-[10px] text-slate-500 flex items-center justify-between gap-2">
+            <span>Сформовано у додатку «Малятко»</span>
+            <span className="tabular-nums">{formatDateTimeUk(generatedAt)}</span>
+          </footer>
+        </article>
+      </div>
+    </div>,
+    document.body
+  );
+};

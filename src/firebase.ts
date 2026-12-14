@@ -4,7 +4,11 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
   collection,
+  query,
+  where,
+  orderBy,
   onSnapshot,
   addDoc,
   updateDoc,
@@ -14,7 +18,7 @@ import {
   type Firestore,
   type Timestamp,
 } from 'firebase/firestore';
-import type { BabyEvent, EventType } from './types';
+import type { BabyEvent, EventType, GrowthRecord } from './types';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyATNHzsOBnkY4FCx-3uwpiM8IoLWgLm4Js',
@@ -27,19 +31,31 @@ const firebaseConfig = {
 
 export const COLLECTION_NAME = 'family_7392_secret';
 const SETTINGS_DOC_ID = '_app_settings';
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-let db: Firestore;
-try {
-  db = initializeFirestore(app, {
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager(),
-    }),
-  });
-} catch {
-  db = getFirestore(app);
+function createFirestore(): Firestore {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    try {
+      return initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentSingleTabManager({ forceOwnership: true }),
+        }),
+      });
+    } catch {
+      return getFirestore(app);
+    }
+  }
 }
+
+const db: Firestore = createFirestore();
 
 const VALID_TYPES = new Set<EventType>([
   'sleep',
@@ -75,27 +91,67 @@ function toMillis(val: unknown): number | null {
   return null;
 }
 
+export interface SubscriptionMeta {
+  hasPendingWrites: boolean;
+  fromCache: boolean;
+}
+
 export function subscribeToEvents(
-  onData: (events: BabyEvent[], wakeWindowMinutes?: number) => void,
+  onData: (
+    events: BabyEvent[],
+    meta: SubscriptionMeta,
+    wakeWindowMinutes?: number,
+    growthRecords?: GrowthRecord[]
+  ) => void,
   onError: (err: Error) => void
 ): () => void {
   const colRef = collection(db, COLLECTION_NAME);
+  const thirtyDaysAgoTimestamp = Date.now() - THIRTY_DAYS_MS;
 
-  return onSnapshot(
+  const eventsQuery = query(
     colRef,
+    where('startTime', '>=', thirtyDaysAgoTimestamp),
+    orderBy('startTime', 'desc')
+  );
+
+  // Separate real-time listener for all anthropometry/growth records (not limited to 30 days)
+  const growthQuery = query(colRef, where('type', '==', 'growth'));
+
+  let latestEvents: BabyEvent[] = [];
+  let latestGrowth: GrowthRecord[] = [];
+  let latestWakeWindow: number | undefined;
+  let hasEventsSnapshot = false;
+  let eventsPendingWrites = false;
+  let settingsPendingWrites = false;
+  let growthPendingWrites = false;
+  let eventsFromCache = false;
+
+  const emitLatest = () => {
+    onData(
+      latestEvents,
+      {
+        hasPendingWrites:
+          eventsPendingWrites || settingsPendingWrites || growthPendingWrites,
+        fromCache: eventsFromCache,
+      },
+      latestWakeWindow,
+      latestGrowth
+    );
+  };
+
+  const unsubEvents = onSnapshot(
+    eventsQuery,
+    { includeMetadataChanges: true },
     (snapshot) => {
       const parsed: BabyEvent[] = [];
-      let remoteWakeWindow: number | undefined;
 
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
-
-        // Synced app settings document inside the same family collection
-        if (docSnap.id === SETTINGS_DOC_ID || data.type === 'settings') {
-          const mins = Number(data.wakeWindowMinutes);
-          if (Number.isFinite(mins) && mins >= 15 && mins <= 360) {
-            remoteWakeWindow = Math.round(mins);
-          }
+        if (
+          docSnap.id === SETTINGS_DOC_ID ||
+          data.type === 'settings' ||
+          data.type === 'growth'
+        ) {
           return;
         }
 
@@ -130,6 +186,10 @@ export function subscribeToEvents(
             if (endMs !== null) {
               event.endTime = endMs;
             }
+          }
+          const rawDur = Number(data.durationSeconds);
+          if (Number.isFinite(rawDur) && rawDur > 0) {
+            event.durationSeconds = Math.round(rawDur);
           }
         }
 
@@ -172,12 +232,109 @@ export function subscribeToEvents(
       });
 
       parsed.sort((a, b) => b.startTime - a.startTime);
-      onData(parsed, remoteWakeWindow);
+      latestEvents = parsed;
+      hasEventsSnapshot = true;
+      eventsPendingWrites = snapshot.metadata.hasPendingWrites;
+      eventsFromCache = snapshot.metadata.fromCache;
+      emitLatest();
     },
     (error) => {
       onError(error);
     }
   );
+
+  // Real-time subscription for all growth measurements in the same collection
+  const unsubGrowth = onSnapshot(
+    growthQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const parsed: GrowthRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        const startTime =
+          toMillis(data.startTime) ??
+          toMillis(data.timestamp) ??
+          toMillis(data.createdAt);
+        if (startTime === null) return;
+
+        const record: GrowthRecord = {
+          id: docSnap.id,
+          type: 'growth',
+          startTime,
+        };
+
+        const rawWeight = data.weightGrams;
+        if (rawWeight !== null && rawWeight !== undefined && rawWeight !== '') {
+          const w = Number(rawWeight);
+          if (Number.isFinite(w) && w > 0) {
+            record.weightGrams = Math.round(w);
+          }
+        }
+
+        const rawHeight = data.heightCm;
+        if (rawHeight !== null && rawHeight !== undefined && rawHeight !== '') {
+          const h = Number(rawHeight);
+          if (Number.isFinite(h) && h > 0) {
+            record.heightCm = Math.round(h * 10) / 10;
+          }
+        }
+
+        const rawHead = data.headCm;
+        if (rawHead !== null && rawHead !== undefined && rawHead !== '') {
+          const hd = Number(rawHead);
+          if (Number.isFinite(hd) && hd > 0) {
+            record.headCm = Math.round(hd * 10) / 10;
+          }
+        }
+
+        if (
+          record.weightGrams !== undefined ||
+          record.heightCm !== undefined ||
+          record.headCm !== undefined
+        ) {
+          parsed.push(record);
+        }
+      });
+
+      parsed.sort((a, b) => b.startTime - a.startTime);
+      latestGrowth = parsed;
+      growthPendingWrites = snapshot.metadata.hasPendingWrites;
+      if (hasEventsSnapshot) {
+        emitLatest();
+      }
+    },
+    () => {
+      // Ignore growth query error if events listener handles connection state
+    }
+  );
+
+  // Keep synced wake-window settings updated in real time (including pending-write metadata)
+  const settingsRef = doc(db, COLLECTION_NAME, SETTINGS_DOC_ID);
+  const unsubSettings = onSnapshot(
+    settingsRef,
+    { includeMetadataChanges: true },
+    (docSnap) => {
+      settingsPendingWrites = docSnap.metadata.hasPendingWrites;
+      if (docSnap.exists()) {
+        const mins = Number(docSnap.data().wakeWindowMinutes);
+        if (Number.isFinite(mins) && mins >= 15 && mins <= 360) {
+          latestWakeWindow = Math.round(mins);
+        }
+      }
+      if (hasEventsSnapshot) {
+        emitLatest();
+      }
+    },
+    () => {
+      // Ignore settings read errors; events subscription handles sync error UI
+    }
+  );
+
+  return () => {
+    unsubEvents();
+    unsubGrowth();
+    unsubSettings();
+  };
 }
 
 export async function saveWakeWindowMinutes(minutes: number): Promise<void> {
@@ -232,7 +389,13 @@ export async function updateBabyEvent(
   updates: Partial<
     Pick<
       BabyEvent,
-      'startTime' | 'endTime' | 'amountMl' | 'unit' | 'temperatureC' | 'noteText'
+      | 'startTime'
+      | 'endTime'
+      | 'durationSeconds'
+      | 'amountMl'
+      | 'unit'
+      | 'temperatureC'
+      | 'noteText'
     >
   >
 ): Promise<void> {
@@ -243,6 +406,9 @@ export async function updateBabyEvent(
   }
   if (updates.endTime !== undefined) {
     payload.endTime = updates.endTime;
+  }
+  if (typeof updates.durationSeconds === 'number' && Number.isFinite(updates.durationSeconds)) {
+    payload.durationSeconds = Math.max(0, Math.round(updates.durationSeconds));
   }
   if (typeof updates.amountMl === 'number') {
     payload.amountMl = updates.amountMl;
@@ -265,4 +431,25 @@ export async function updateBabyEvent(
 export async function deleteBabyEvent(id: string): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, id);
   await deleteDoc(docRef);
+}
+
+export async function addGrowthRecord(
+  record: Omit<GrowthRecord, 'id' | 'type'>
+): Promise<string> {
+  const colRef = collection(db, COLLECTION_NAME);
+  const payload: Record<string, unknown> = {
+    type: 'growth',
+    startTime: record.startTime,
+  };
+  if (typeof record.weightGrams === 'number' && Number.isFinite(record.weightGrams)) {
+    payload.weightGrams = Math.round(record.weightGrams);
+  }
+  if (typeof record.heightCm === 'number' && Number.isFinite(record.heightCm)) {
+    payload.heightCm = Math.round(record.heightCm * 10) / 10;
+  }
+  if (typeof record.headCm === 'number' && Number.isFinite(record.headCm)) {
+    payload.headCm = Math.round(record.headCm * 10) / 10;
+  }
+  const docRef = await addDoc(colRef, payload);
+  return docRef.id;
 }

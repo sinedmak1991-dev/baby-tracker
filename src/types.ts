@@ -19,12 +19,22 @@ export interface BabyEvent {
   type: EventType;
   startTime: number; // Unix timestamp in ms
   endTime?: number | null; // For sleep & timed breast feeds; null means active timer, undefined means instant log
+  durationSeconds?: number; // Optional stored duration in seconds for timed feeds
   amountMl?: number; // For bottle feeding (amount value)
   unit?: BottleUnit; // Optional unit ('ml' default or 'g')
   temperatureC?: number; // Optional temperature in °C
   noteText?: string; // For free-text notes
 }
 
-export type SyncStatus = 'connecting' | 'synced' | 'error';
+export interface GrowthRecord {
+  id: string;
+  type: 'growth';
+  startTime: number; // Unix timestamp in ms
+  weightGrams?: number; // Weight in grams (e.g. 4350)
+  heightCm?: number; // Height in cm (e.g. 55.5)
+  headCm?: number; // Head circumference in cm (e.g. 37.0)
+}
+
+export type SyncStatus = 'connecting' | 'synced' | 'pending' | 'offline' | 'error';
 
 export type HistoryFilter = 'all' | 'sleep' | 'feeding' | 'care';

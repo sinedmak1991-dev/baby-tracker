@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Timer, X } from 'lucide-react';
+import React from 'react';
+import { ArrowLeftRight, Check } from 'lucide-react';
 import type { BabyEvent } from '../types';
 import { formatClockTime, formatStopwatch } from '../utils/time';
 
@@ -9,6 +9,7 @@ interface FeedingCardProps {
   nowMs: number;
   isSaving: boolean;
   onStartBreastTimer: (side: 'feed_left' | 'feed_right') => void;
+  onSwitchBreastSide: (nextSide: 'feed_left' | 'feed_right') => void;
   onLogBreastInstant: (side: 'feed_left' | 'feed_right') => void;
   onFinishFeeding: () => void;
   onOpenBottle: () => void;
@@ -20,33 +21,35 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
   nowMs,
   isSaving,
   onStartBreastTimer,
+  onSwitchBreastSide,
   onLogBreastInstant,
   onFinishFeeding,
   onOpenBottle,
 }) => {
-  const [pendingSide, setPendingSide] = useState<'feed_left' | 'feed_right' | null>(null);
+  const lastWasLeft = lastBreastFeed?.type === 'feed_left';
+  const lastWasRight = lastBreastFeed?.type === 'feed_right';
+  const suggestLeft = lastWasRight;
+  const suggestRight = lastWasLeft;
 
-  useEffect(() => {
-    if (!pendingSide) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPendingSide(null);
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [pendingSide]);
+  const nextSuggestedSide: 'feed_left' | 'feed_right' = lastWasLeft
+    ? 'feed_right'
+    : 'feed_left';
 
-  const lastBreastLabel =
-    lastBreastFeed?.type === 'feed_left'
-      ? 'Минулого разу: Ліва грудь'
-      : lastBreastFeed?.type === 'feed_right'
-        ? 'Минулого разу: Права грудь'
-        : 'Ще не зафіксовано';
-
-  const suggestLeft = lastBreastFeed?.type === 'feed_right';
-  const suggestRight = lastBreastFeed?.type === 'feed_left';
+  const lastBreastHeaderHint = lastWasLeft
+    ? 'Остання: Ліва'
+    : lastWasRight
+      ? 'Остання: Права'
+      : 'Натисніть для таймера';
 
   if (activeFeed) {
-    const sideName = activeFeed.type === 'feed_left' ? 'Ліва грудь' : 'Права грудь';
+    const isLeft = activeFeed.type === 'feed_left';
+    const sideName = isLeft ? 'Ліва грудь' : 'Права грудь';
+    const otherSide: 'feed_left' | 'feed_right' = isLeft
+      ? 'feed_right'
+      : 'feed_left';
+    const otherSideLabel = isLeft
+      ? 'Перекласти на праву грудь'
+      : 'Перекласти на ліву грудь';
     const elapsedMs = Math.max(0, nowMs - activeFeed.startTime);
 
     return (
@@ -56,7 +59,7 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
       >
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-sky-800 dark:text-sky-300">
-            Годування · {sideName}
+            Годування: {sideName}
           </span>
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
             З {formatClockTime(activeFeed.startTime)}
@@ -68,149 +71,156 @@ export const FeedingCard: React.FC<FeedingCardProps> = ({
             {formatStopwatch(elapsedMs)}
           </div>
           <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            Таймер грудного годування
+            Тривалість годування груддю
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={onFinishFeeding}
-          className="w-full min-h-[56px] rounded-2xl px-5 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-base font-bold tracking-tight flex items-center justify-center gap-2 active:scale-[0.985] transition disabled:opacity-60 shadow-sm cursor-pointer"
-        >
-          <Check className="w-5 h-5 shrink-0" />
-          <span>Завершити годування</span>
-        </button>
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={onFinishFeeding}
+            className="w-full min-h-[56px] rounded-2xl px-5 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-base font-bold tracking-tight flex items-center justify-center gap-2 active:scale-[0.985] transition disabled:opacity-60 shadow-sm cursor-pointer"
+          >
+            <Check className="w-5 h-5 shrink-0" />
+            <span>Завершити годування</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => onSwitchBreastSide(otherSide)}
+            className="w-full min-h-[46px] rounded-2xl px-4 bg-white/80 hover:bg-white dark:bg-[#1e293b]/90 dark:hover:bg-[#263449] border border-sky-200/90 dark:border-sky-400/30 text-sky-900 dark:text-sky-200 text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
+          >
+            <ArrowLeftRight className="w-4 h-4 shrink-0" />
+            <span>{otherSideLabel}</span>
+          </button>
+        </div>
       </section>
     );
   }
 
   return (
-    <>
-      <section
-        aria-label="Годування"
-        className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5"
-      >
-        <div className="flex items-baseline justify-between gap-2 mb-3.5">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-            Годування
-          </h2>
-          <span className="text-xs font-medium text-sky-700 dark:text-sky-300/90 text-right truncate">
-            {lastBreastLabel}
-          </span>
-        </div>
+    <section
+      aria-label="Годування"
+      className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-4 sm:p-5"
+    >
+      <div className="flex items-baseline justify-between gap-2 mb-3.5">
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
+          Годування
+        </h2>
+        <span className="text-xs font-medium text-sky-700 dark:text-sky-300/90 text-right truncate">
+          {lastBreastHeaderHint}
+        </span>
+      </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => setPendingSide('feed_left')}
-            className={`min-h-[80px] rounded-2xl px-2 py-3 flex flex-col items-center justify-center gap-1.5 border active:scale-[0.97] transition disabled:opacity-60 cursor-pointer ${
-              suggestLeft
-                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300 dark:border-sky-400/40 text-sky-950 dark:text-sky-100'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
-            }`}
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">
-              🤱
-            </span>
-            <span className="text-sm font-semibold whitespace-nowrap">Ліва</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={() => setPendingSide('feed_right')}
-            className={`min-h-[80px] rounded-2xl px-2 py-3 flex flex-col items-center justify-center gap-1.5 border active:scale-[0.97] transition disabled:opacity-60 cursor-pointer ${
-              suggestRight
-                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300 dark:border-sky-400/40 text-sky-950 dark:text-sky-100'
-                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
-            }`}
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">
-              🤱
-            </span>
-            <span className="text-sm font-semibold whitespace-nowrap">Права</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={onOpenBottle}
-            className="min-h-[80px] rounded-2xl px-2 py-3 flex flex-col items-center justify-center gap-1.5 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 active:scale-[0.97] transition disabled:opacity-60 cursor-pointer"
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">
-              🍼
-            </span>
-            <span className="text-sm font-semibold whitespace-nowrap">Пляшечка</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Choice bottom-sheet: Start Timer or Log Instantly */}
-      {pendingSide && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4"
-          onClick={() => setPendingSide(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="breast-mode-title"
+      <div className="grid grid-cols-3 gap-2.5">
+        {/* Left breast — direct timer start */}
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => onStartBreastTimer('feed_left')}
+          className={`relative min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border active:scale-[0.97] transition disabled:opacity-60 cursor-pointer ${
+            suggestLeft
+              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 text-sky-950 dark:text-sky-100'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
+          }`}
         >
-          <div
-            className="w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1e293b] border-t sm:border border-slate-200/80 dark:border-slate-700/60 px-5 pt-3 pb-safe shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+          {lastWasLeft && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-tight leading-none bg-slate-200/90 dark:bg-slate-700/90 text-slate-600 dark:text-slate-300">
+              Остання
+            </span>
+          )}
+          {suggestLeft && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-tight leading-none bg-sky-500/15 dark:bg-sky-400/25 text-sky-700 dark:text-sky-300">
+              Наступна
+            </span>
+          )}
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🤱
+          </span>
+          <span className="text-sm font-semibold whitespace-nowrap">Ліва</span>
+        </button>
+
+        {/* Right breast — direct timer start */}
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => onStartBreastTimer('feed_right')}
+          className={`relative min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border active:scale-[0.97] transition disabled:opacity-60 cursor-pointer ${
+            suggestRight
+              ? 'bg-sky-50/90 hover:bg-sky-100/80 dark:bg-sky-500/15 dark:hover:bg-sky-500/20 border-sky-400/70 dark:border-sky-400/50 text-sky-950 dark:text-sky-100'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100'
+          }`}
+        >
+          {lastWasRight && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-tight leading-none bg-slate-200/90 dark:bg-slate-700/90 text-slate-600 dark:text-slate-300">
+              Остання
+            </span>
+          )}
+          {suggestRight && (
+            <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold tracking-tight leading-none bg-sky-500/15 dark:bg-sky-400/25 text-sky-700 dark:text-sky-300">
+              Наступна
+            </span>
+          )}
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🤱
+          </span>
+          <span className="text-sm font-semibold whitespace-nowrap">Права</span>
+        </button>
+
+        {/* Bottle */}
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={onOpenBottle}
+          className="min-h-[88px] rounded-2xl px-2 pt-6 pb-3 flex flex-col items-center justify-center gap-1 border bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 active:scale-[0.97] transition disabled:opacity-60 cursor-pointer"
+        >
+          <span aria-hidden="true" className="text-2xl leading-none">
+            🍼
+          </span>
+          <span className="text-sm font-semibold whitespace-nowrap">Пляшечка</span>
+        </button>
+      </div>
+
+      {/* Optional 1-tap instant log without timer */}
+      <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => onLogBreastInstant(nextSuggestedSide)}
+          className="min-h-[36px] text-xs font-medium text-slate-500 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-300 active:opacity-75 transition text-left cursor-pointer"
+        >
+          ⚡ Записати без таймера
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => onLogBreastInstant('feed_left')}
+            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border active:scale-[0.95] transition cursor-pointer ${
+              suggestLeft
+                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
+                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
+            }`}
           >
-            <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-4 sm:hidden" />
-
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <h3
-                id="breast-mode-title"
-                className="text-lg font-bold text-slate-900 dark:text-slate-100"
-              >
-                🤱 {pendingSide === 'feed_left' ? 'Ліва грудь' : 'Права грудь'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPendingSide(null)}
-                aria-label="Закрити"
-                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() => {
-                  const side = pendingSide;
-                  setPendingSide(null);
-                  onStartBreastTimer(side);
-                }}
-                className="w-full min-h-[56px] rounded-2xl px-4 bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-bold flex items-center justify-center gap-2.5 active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
-              >
-                <Timer className="w-5 h-5 shrink-0" />
-                <span>Запустити таймер годування</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() => {
-                  const side = pendingSide;
-                  setPendingSide(null);
-                  onLogBreastInstant(side);
-                }}
-                className="w-full min-h-[54px] rounded-2xl px-4 bg-slate-100 hover:bg-slate-200 dark:bg-[#162032] dark:hover:bg-[#243249] border border-slate-200/80 dark:border-slate-700/60 text-slate-900 dark:text-slate-100 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition disabled:opacity-60 cursor-pointer"
-              >
-                <Check className="w-4 h-4 shrink-0" />
-                <span>Зафіксувати миттєво</span>
-              </button>
-            </div>
-          </div>
+            Ліва
+          </button>
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => onLogBreastInstant('feed_right')}
+            className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-semibold border active:scale-[0.95] transition cursor-pointer ${
+              suggestRight
+                ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300/70 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
+                : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#162032] dark:hover:bg-[#243249] border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            Права
+          </button>
         </div>
-      )}
-    </>
+      </div>
+    </section>
   );
 };

@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { BabyEvent } from '../types';
-import { formatDurationUk, getStartOfDay } from '../utils/time';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import type { BabyEvent, GrowthRecord } from '../types';
+import {
+  formatClockTime,
+  formatDayLabel,
+  formatDurationUk,
+  formatFeedingDurationUk,
+  getEventLabel,
+  getStartOfDay,
+} from '../utils/time';
 import {
   addDaysLocal,
   calculateDailySummary,
@@ -9,15 +16,43 @@ import {
   formatSelectedDayTitle,
   pluralizeUk,
 } from '../utils/analytics';
+import { EventRow } from './EventRow';
+import { GrowthCard } from './GrowthCard';
+import { DailyTimelineCard } from './DailyTimelineCard';
 
 interface StatsViewProps {
   events: BabyEvent[];
+  growthRecords: GrowthRecord[];
   nowMs: number;
+  onEdit: (event: BabyEvent) => void;
+  onDelete: (event: BabyEvent) => void;
+  onAddGrowth: (record: {
+    startTime: number;
+    weightGrams?: number;
+    heightCm?: number;
+    headCm?: number;
+  }) => void;
+  onDeleteGrowth: (id: string) => void;
+  onNotify: (message: string) => void;
 }
 
-export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
+type HistoryScope = 'day' | 'all30';
+
+export const StatsView: React.FC<StatsViewProps> = ({
+  events,
+  growthRecords,
+  nowMs,
+  onEdit,
+  onDelete,
+  onAddGrowth,
+  onDeleteGrowth,
+  onNotify,
+}) => {
   const todayStart = getStartOfDay(nowMs);
   const [selectedDayStart, setSelectedDayStart] = useState<number>(todayStart);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+  const [historyScope, setHistoryScope] = useState<HistoryScope>('day');
+  const [copiedJustNow, setCopiedJustNow] = useState<boolean>(false);
 
   const isToday = selectedDayStart >= todayStart;
 
@@ -31,9 +66,37 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
     [events, nowMs]
   );
 
+  // All events for the selected day in chronological order (00:00 -> 23:59)
+  const selectedDayEvents = useMemo(() => {
+    const dayEnd = addDaysLocal(selectedDayStart, 1);
+    return events
+      .filter((ev) => {
+        if (ev.type === 'sleep') {
+          const end = ev.endTime ?? nowMs;
+          return end > selectedDayStart && ev.startTime < dayEnd;
+        }
+        return ev.startTime >= selectedDayStart && ev.startTime < dayEnd;
+      })
+      .sort((a, b) => a.startTime - b.startTime);
+  }, [events, selectedDayStart, nowMs]);
+
+  // All 30-day loaded events grouped by date (newest day first)
+  const all30DayGroups = useMemo(() => {
+    const groups: { dayStart: number; items: BabyEvent[] }[] = [];
+    for (const ev of events) {
+      const dayStart = getStartOfDay(ev.startTime);
+      const lastGroup = groups[groups.length - 1];
+      if (lastGroup && lastGroup.dayStart === dayStart) {
+        lastGroup.items.push(ev);
+      } else {
+        groups.push({ dayStart, items: [ev] });
+      }
+    }
+    return groups;
+  }, [events]);
+
   const maxChartHours = useMemo(() => {
     const maxVal = Math.max(...sevenDayData.days.map((d) => d.hours), 0);
-    // Keep a sensible visual scale (at least 12h or rounded up above max)
     return Math.max(12, Math.ceil(maxVal / 2) * 2);
   }, [sevenDayData.days]);
 
@@ -82,6 +145,9 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
       : '0 разів';
 
   const feedDetails: string[] = [];
+  if (summary.totalBreastDurationMs > 0) {
+    feedDetails.push(`грудь ${formatFeedingDurationUk(summary.totalBreastDurationMs)}`);
+  }
   if (summary.totalBottleMl > 0) {
     feedDetails.push(`${summary.totalBottleMl} мл`);
   }
@@ -93,6 +159,103 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
   }
 
   const totalDiapers = summary.wetDiaperCount + summary.dirtyDiaperCount;
+
+  const buildDoctorReportText = (): string => {
+    const dateHeader = new Date(selectedDayStart).toLocaleDateString('uk-UA', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+
+    const lines: string[] = [
+      `📋 Звіт за ${dateHeader}`,
+      '',
+      'Підсумки доби:',
+      `• Загальний сон: ${sleepPrimary} (${sleepSecondary})`,
+      `• Середнє вікно неспання: ${wakePrimary}`,
+      `• Годування: ${feedPrimary}${feedDetails.length > 0 ? ` (${feedDetails.join(', ')})` : ''}`,
+      `• Підгузки: ${summary.wetDiaperCount} мокрих, ${summary.dirtyDiaperCount} брудних`,
+      '',
+      `Хронологія подій (${selectedDayEvents.length}):`,
+    ];
+
+    if (selectedDayEvents.length === 0) {
+      lines.push('— Записів за цей день немає');
+    } else {
+      for (const ev of selectedDayEvents) {
+        const label = getEventLabel(ev);
+        const isTimed =
+          ev.type === 'sleep' ||
+          ((ev.type === 'feed_left' || ev.type === 'feed_right') &&
+            ev.endTime !== undefined);
+
+        if (isTimed) {
+          if (ev.type === 'sleep') {
+            const duration = formatDurationUk(
+              Math.max(0, (ev.endTime ?? nowMs) - ev.startTime)
+            );
+            const timeRange =
+              ev.endTime === null
+                ? `з ${formatClockTime(ev.startTime)} (${duration}, триває)`
+                : `${formatClockTime(ev.startTime)}–${formatClockTime(ev.endTime!)} (${duration})`;
+            lines.push(`${timeRange} — ${label}`);
+          } else if (ev.endTime === null) {
+            const duration = formatFeedingDurationUk(Math.max(0, nowMs - ev.startTime));
+            lines.push(`з ${formatClockTime(ev.startTime)} (${duration}) — ${label}`);
+          } else {
+            lines.push(
+              `${formatClockTime(ev.startTime)}–${formatClockTime(ev.endTime!)} — ${label}`
+            );
+          }
+        } else {
+          lines.push(`${formatClockTime(ev.startTime)} — ${label}`);
+        }
+      }
+    }
+
+    return lines.join('\n');
+  };
+
+  const handleCopyDoctorReport = async () => {
+    const report = buildDoctorReportText();
+    let copied = false;
+
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(report);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = report;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      setCopiedJustNow(true);
+      onNotify('Звіт для лікаря скопійовано');
+      window.setTimeout(() => setCopiedJustNow(false), 2200);
+    } else {
+      onNotify('Не вдалося скопіювати звіт');
+    }
+  };
+
+  const dayEventsCount = selectedDayEvents.length;
+  const dayEventsWord = pluralizeUk(dayEventsCount, 'подія', 'події', 'подій');
 
   return (
     <div className="space-y-4">
@@ -248,9 +411,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
         </div>
 
         <div className="relative pt-6 pb-1">
-          {/* Bar container */}
           <div className="relative h-44 grid grid-cols-7 gap-1.5 sm:gap-2 items-end">
-            {/* Subtle dashed weekly average reference line */}
             {avgLineBottomPct !== null && (
               <div
                 aria-hidden="true"
@@ -265,12 +426,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
                   ? Math.max(6, Math.min(100, (day.hours / maxChartHours) * 100))
                   : 0;
               const isSelected = day.dayStart === selectedDayStart;
-              const labelText =
-                day.hours > 0
-                  ? day.hours >= 10
-                    ? day.hours.toFixed(1)
-                    : day.hours.toFixed(1)
-                  : '0';
+              const labelText = day.hours > 0 ? day.hours.toFixed(1) : '0';
 
               return (
                 <button
@@ -309,7 +465,6 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
             })}
           </div>
 
-          {/* Day & Date X-Axis labels */}
           <div className="mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/50 grid grid-cols-7 gap-1.5 sm:gap-2">
             {sevenDayData.days.map((day) => {
               const isSelected = day.dayStart === selectedDayStart;
@@ -336,7 +491,6 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
           </div>
         </div>
 
-        {/* Weekly Average Summary Footer */}
         <div className="mt-4 pt-3.5 border-t border-slate-200/70 dark:border-slate-700/50 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -359,6 +513,147 @@ export const StatsView: React.FC<StatsViewProps> = ({ events, nowMs }) => {
               : '—'}
           </span>
         </div>
+      </section>
+
+      {/* 7-Day 24-Hour Pattern Timeline */}
+      <DailyTimelineCard events={events} nowMs={nowMs} />
+
+      {/* Anthropometry & Growth Card */}
+      <GrowthCard
+        records={growthRecords}
+        nowMs={nowMs}
+        onAddRecord={onAddGrowth}
+        onDeleteRecord={onDeleteGrowth}
+      />
+
+      {/* Detailed History Toggle & Expandable Section */}
+      <section aria-label="Детальна історія подій" className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={isHistoryOpen}
+          onClick={() => setIsHistoryOpen((prev) => !prev)}
+          className="w-full min-h-[56px] rounded-2xl px-4 bg-white hover:bg-slate-50 dark:bg-[#1e293b] dark:hover:bg-[#263449] border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-3 text-left active:scale-[0.985] transition cursor-pointer"
+        >
+          <span className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            📋 Історія за обраний день ({dayEventsCount} {dayEventsWord})
+          </span>
+          {isHistoryOpen ? (
+            <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" />
+          ) : (
+            <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" />
+          )}
+        </button>
+
+        {isHistoryOpen && (
+          <div className="space-y-3">
+            {/* Compact 2-mode scope switcher */}
+            <div
+              role="tablist"
+              aria-label="Період історії"
+              className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-[#162032]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={historyScope === 'day'}
+                onClick={() => setHistoryScope('day')}
+                className={`min-h-[40px] rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                  historyScope === 'day'
+                    ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                За обраний день
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={historyScope === 'all30'}
+                onClick={() => setHistoryScope('all30')}
+                className={`min-h-[40px] rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                  historyScope === 'all30'
+                    ? 'bg-white dark:bg-[#1e293b] text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                Вся історія (30 днів)
+              </button>
+            </div>
+
+            {/* Copy Doctor Report Button */}
+            <button
+              type="button"
+              onClick={handleCopyDoctorReport}
+              className="w-full min-h-[48px] rounded-2xl px-4 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 border border-indigo-200/80 dark:border-indigo-400/30 text-indigo-800 dark:text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition cursor-pointer"
+            >
+              {copiedJustNow ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>Звіт за {selectedDayTitle.toLowerCase()} скопійовано</span>
+                </>
+              ) : (
+                <span>📥 Скопіювати звіт для лікаря ({selectedDayTitle})</span>
+              )}
+            </button>
+
+            {/* Mode 1: Selected Day Chronological Feed */}
+            {historyScope === 'day' ? (
+              selectedDayEvents.length === 0 ? (
+                <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-6 text-center">
+                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                    За {selectedDayTitle.toLowerCase()} записів немає
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                  {selectedDayEvents.map((ev) => (
+                    <EventRow
+                      key={ev.id}
+                      event={ev}
+                      nowMs={nowMs}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                    />
+                  ))}
+                </div>
+              )
+            ) : all30DayGroups.length === 0 ? (
+              <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 p-6 text-center">
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  За останні 30 днів записів ще немає
+                </p>
+              </div>
+            ) : (
+              /* Mode 2: Full 30-Day Grouped History */
+              <div className="space-y-4">
+                {all30DayGroups.map((group) => (
+                  <div key={group.dayStart}>
+                    <div className="flex items-center justify-between px-1 mb-2">
+                      <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {formatDayLabel(group.dayStart, nowMs)}
+                      </h3>
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                        {group.items.length}{' '}
+                        {pluralizeUk(group.items.length, 'запис', 'записи', 'записів')}
+                      </span>
+                    </div>
+                    <div className="rounded-3xl bg-white dark:bg-[#1e293b] border border-slate-200/80 dark:border-slate-700/50 divide-y divide-slate-200/70 dark:divide-slate-700/50 overflow-hidden">
+                      {group.items.map((ev) => (
+                        <EventRow
+                          key={ev.id}
+                          event={ev}
+                          nowMs={nowMs}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </div>
   );

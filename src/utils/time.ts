@@ -33,6 +33,16 @@ export function formatDurationUk(ms: number): string {
   return `${hours} год ${minutes} хв`;
 }
 
+/** Format feeding duration in Ukrainian, showing seconds when under 1 minute (e.g. "45 сек", "14 хв", "1 год 5 хв") */
+export function formatFeedingDurationUk(ms: number): string {
+  const safeMs = Math.max(0, ms);
+  const totalSeconds = Math.floor(safeMs / 1000);
+  if (totalSeconds < 60) {
+    return `${Math.max(1, totalSeconds)} сек`;
+  }
+  return formatDurationUk(safeMs);
+}
+
 /** Format elapsed time since feeding: "1 год 24 хв тому" or "щойно" */
 export function formatElapsedUk(ms: number): string {
   const safeMs = Math.max(0, ms);
@@ -132,13 +142,20 @@ export function getEventLabel(event: BabyEvent): string {
     case 'sleep':
       return event.endTime === null ? 'Сон (триває)' : 'Сон';
     case 'feed_left':
-      return event.endTime === null
-        ? 'Годування · Ліва грудь (триває)'
-        : 'Годування · Ліва грудь';
-    case 'feed_right':
-      return event.endTime === null
-        ? 'Годування · Права грудь (триває)'
-        : 'Годування · Права грудь';
+    case 'feed_right': {
+      const sideLabel = event.type === 'feed_left' ? 'Ліва грудь' : 'Права грудь';
+      if (event.endTime === null) {
+        return `Годування: ${sideLabel} (триває)`;
+      }
+      if (typeof event.endTime === 'number') {
+        const durMs = Math.max(0, event.endTime - event.startTime);
+        return `Годування: ${sideLabel} • ${formatFeedingDurationUk(durMs)}`;
+      }
+      if (typeof event.durationSeconds === 'number' && event.durationSeconds > 0) {
+        return `Годування: ${sideLabel} • ${formatFeedingDurationUk(event.durationSeconds * 1000)}`;
+      }
+      return `Годування: ${sideLabel}`;
+    }
     case 'feed_bottle':
       return event.amountMl
         ? `Пляшечка: ${event.amountMl} ${formatBottleUnit(event.unit)}`

@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addBabyEvent,
+  addGrowthRecord,
   deleteBabyEvent,
   saveWakeWindowMinutes,
   subscribeToEvents,
   updateBabyEvent,
 } from './firebase';
-import type { BabyEvent, BottleUnit, SyncStatus } from './types';
+import type { BabyEvent, BottleUnit, GrowthRecord, SyncStatus } from './types';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { calculateTodaySleepMs, formatBottleUnit, getStartOfDay } from './utils/time';
+import { pluralizeUk } from './utils/analytics';
+import { downloadJsonBackup, getLastBackupTimestamp } from './utils/export';
 import { Header } from './components/Header';
 import { StatsStrip } from './components/StatsStrip';
 import { SleepCard } from './components/SleepCard';
@@ -21,13 +24,18 @@ import { BottleModal } from './components/BottleModal';
 import { SettingsModal } from './components/SettingsModal';
 import { EditEventModal } from './components/EditEventModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
+import { PediatricianReportModal } from './components/PediatricianReportModal';
 
 const WAKE_WINDOW_STORAGE_KEY = 'baby-tracker-wake-window';
 const DEFAULT_WAKE_WINDOW_MINUTES = 60;
 
 export default function App() {
   const [events, setEvents] = useState<BabyEvent[]>([]);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('connecting');
+  const [growthRecords, setGrowthRecords] = useState<GrowthRecord[]>([]);
+  const [hasInitialSnapshot, setHasInitialSnapshot] = useState(false);
+  const [hasPendingWrites, setHasPendingWrites] = useState(false);
+  const [inFlightWrites, setInFlightWrites] = useState(0);
+  const [hasSyncError, setHasSyncError] = useState(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activeTab, setActiveTab] = useState<AppTab>('tracker');
 
@@ -46,15 +54,34 @@ export default function App() {
     return DEFAULT_WAKE_WINDOW_MINUTES;
   });
 
-  const [isSaving, setIsSaving] = useState(false);
   const [isBottleOpen, setIsBottleOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(() =>
+    getLastBackupTimestamp()
+  );
   const [editingEvent, setEditingEvent] = useState<BabyEvent | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<BabyEvent | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const lastToggleAtRef = useRef<number>(0);
 
   const isOnline = useOnlineStatus();
+
+  const syncStatus: SyncStatus = useMemo(() => {
+    if (!isOnline) return 'offline';
+    if (hasSyncError) return 'error';
+    if (hasPendingWrites || inFlightWrites > 0) return 'pending';
+    if (!hasInitialSnapshot) return 'connecting';
+    return 'synced';
+  }, [isOnline, hasSyncError, hasPendingWrites, inFlightWrites, hasInitialSnapshot]);
+
+  // Clear transient error indicator once browser reconnects
+  useEffect(() => {
+    if (isOnline) {
+      setHasSyncError(false);
+    }
+  }, [isOnline]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -66,6 +93,30 @@ export default function App() {
       toastTimerRef.current = null;
     }, 2400);
   }, []);
+
+  // Queue Firestore mutation without blocking UI on server ACK (instant offline/flaky UX)
+  const enqueueWrite = useCallback(
+    (writePromise: Promise<unknown>, context: string, errorToast?: string) => {
+      setInFlightWrites((prev) => prev + 1);
+      writePromise
+        .then(() => {
+          setHasSyncError(false);
+        })
+        .catch((err) => {
+          console.error(`${context}:`, err);
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            setHasSyncError(true);
+            if (errorToast) {
+              showToast(errorToast);
+            }
+          }
+        })
+        .finally(() => {
+          setInFlightWrites((prev) => Math.max(0, prev - 1));
+        });
+    },
+    [showToast]
+  );
 
   // Sync HTML dark class & theme-color meta tag
   useEffect(() => {
@@ -89,11 +140,17 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, []);
 
-  // Real-time Firestore subscription on "family_7392_secret"
+  // Real-time Firestore subscription on "family_7392_secret" with local persistent cache
   useEffect(() => {
     const unsubscribe = subscribeToEvents(
-      (nextEvents, remoteWakeWindow) => {
+      (nextEvents, meta, remoteWakeWindow, nextGrowth) => {
         setEvents(nextEvents);
+        if (nextGrowth) {
+          setGrowthRecords(nextGrowth);
+        }
+        setHasPendingWrites(meta.hasPendingWrites);
+        setHasInitialSnapshot(true);
+        setHasSyncError(false);
         if (typeof remoteWakeWindow === 'number') {
           setWakeWindowMinutes(remoteWakeWindow);
           try {
@@ -102,11 +159,10 @@ export default function App() {
             // Ignore storage errors
           }
         }
-        setSyncStatus('synced');
       },
       (err) => {
         console.error('Firestore sync error:', err);
-        setSyncStatus('error');
+        setHasSyncError(true);
       }
     );
     return () => unsubscribe();
@@ -183,247 +239,234 @@ export default function App() {
     [events]
   );
 
-  // Handlers
-  const handleToggleSleep = async () => {
-    if (isSaving) return;
-    setIsSaving(true);
+  // Brief anti-double-tap guard (never blocks on network)
+  const canAcceptQuickTap = () => {
     const now = Date.now();
-    try {
-      if (activeSleeps.length > 0) {
-        await Promise.all(
+    if (now - lastToggleAtRef.current < 320) {
+      return false;
+    }
+    lastToggleAtRef.current = now;
+    return true;
+  };
+
+  // Non-blocking handlers: local Firestore cache updates onSnapshot immediately
+  const handleToggleSleep = () => {
+    if (!canAcceptQuickTap()) return;
+    const now = Date.now();
+    if (activeSleeps.length > 0) {
+      enqueueWrite(
+        Promise.all(
           activeSleeps.map((s) =>
             updateBabyEvent(s.id, { endTime: Math.max(now, s.startTime + 1000) })
           )
-        );
-        showToast('Пробудження зафіксовано');
-      } else {
-        await addBabyEvent({
+        ),
+        'Sleep stop write error',
+        'Помилка збереження'
+      );
+      showToast('Пробудження зафіксовано');
+    } else {
+      enqueueWrite(
+        addBabyEvent({
           type: 'sleep',
           startTime: now,
           endTime: null,
-        });
-        showToast('Сон розпочато');
-      }
-      setNowMs(Date.now());
-    } catch (err) {
-      console.error('Sleep write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleStartBreastTimer = async (side: 'feed_left' | 'feed_right') => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
-        type: side,
-        startTime: Date.now(),
-        endTime: null,
-      });
-      setNowMs(Date.now());
-      showToast(
-        side === 'feed_left'
-          ? 'Таймер: Ліва грудь'
-          : 'Таймер: Права грудь'
+        }),
+        'Sleep start write error',
+        'Помилка збереження'
       );
-    } catch (err) {
-      console.error('Feeding timer start error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
+      showToast('Сон розпочато');
     }
+    setNowMs(now);
   };
 
-  const handleLogBreastInstant = async (side: 'feed_left' | 'feed_right') => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
-        type: side,
-        startTime: Date.now(),
-      });
-      setNowMs(Date.now());
-      showToast(
-        side === 'feed_left'
-          ? 'Записано: Ліва грудь'
-          : 'Записано: Права грудь'
-      );
-    } catch (err) {
-      console.error('Feeding write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleFinishFeeding = async () => {
-    if (isSaving || activeFeeds.length === 0) return;
-    setIsSaving(true);
+  const handleStartBreastTimer = (side: 'feed_left' | 'feed_right') => {
+    if (!canAcceptQuickTap()) return;
     const now = Date.now();
-    try {
-      await Promise.all(
-        activeFeeds.map((f) =>
-          updateBabyEvent(f.id, { endTime: Math.max(now, f.startTime + 1000) })
-        )
-      );
-      setNowMs(Date.now());
-      showToast('Годування завершено');
-    } catch (err) {
-      console.error('Finish feeding error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
-    }
+    enqueueWrite(
+      addBabyEvent({
+        type: side,
+        startTime: now,
+        endTime: null,
+      }),
+      'Feeding timer start error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(
+      side === 'feed_left' ? 'Таймер: Ліва грудь' : 'Таймер: Права грудь'
+    );
   };
 
-  const handleSaveBottle = async (amountMl: number, unit: BottleUnit) => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
+  const handleLogBreastInstant = (side: 'feed_left' | 'feed_right') => {
+    if (!canAcceptQuickTap()) return;
+    const now = Date.now();
+    enqueueWrite(
+      addBabyEvent({
+        type: side,
+        startTime: now,
+      }),
+      'Feeding write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(
+      side === 'feed_left' ? 'Записано: Ліва грудь' : 'Записано: Права грудь'
+    );
+  };
+
+  const handleFinishFeeding = () => {
+    if (!canAcceptQuickTap() || activeFeeds.length === 0) return;
+    const now = Date.now();
+    enqueueWrite(
+      Promise.all(
+        activeFeeds.map((f) => {
+          const endTime = Math.max(now, f.startTime + 1000);
+          const durationSeconds = Math.max(1, Math.round((endTime - f.startTime) / 1000));
+          return updateBabyEvent(f.id, { endTime, durationSeconds });
+        })
+      ),
+      'Finish feeding error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast('Годування завершено');
+  };
+
+  const handleSwitchBreastSide = (nextSide: 'feed_left' | 'feed_right') => {
+    if (!canAcceptQuickTap()) return;
+    const now = Date.now();
+    const finishPromises = activeFeeds.map((f) => {
+      const endTime = Math.max(now, f.startTime + 1000);
+      const durationSeconds = Math.max(1, Math.round((endTime - f.startTime) / 1000));
+      return updateBabyEvent(f.id, { endTime, durationSeconds });
+    });
+    const startNextPromise = addBabyEvent({
+      type: nextSide,
+      startTime: now,
+      endTime: null,
+    });
+    enqueueWrite(
+      Promise.all([...finishPromises, startNextPromise]),
+      'Switch breast side error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(
+      nextSide === 'feed_left'
+        ? 'Перекладено: Ліва грудь'
+        : 'Перекладено: Права грудь'
+    );
+  };
+
+  const handleSaveBottle = (amountMl: number, unit: BottleUnit) => {
+    const now = Date.now();
+    setIsBottleOpen(false);
+    enqueueWrite(
+      addBabyEvent({
         type: 'feed_bottle',
-        startTime: Date.now(),
+        startTime: now,
         amountMl,
         unit,
-      });
-      setIsBottleOpen(false);
-      setNowMs(Date.now());
-      showToast(`Пляшечка: ${amountMl} ${formatBottleUnit(unit)}`);
-    } catch (err) {
-      console.error('Bottle write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
-    }
+      }),
+      'Bottle write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(`Пляшечка: ${amountMl} ${formatBottleUnit(unit)}`);
   };
 
-  const handleLogCare = async (type: InstantCareType) => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
+  const handleLogCare = (type: InstantCareType) => {
+    if (!canAcceptQuickTap()) return;
+    const now = Date.now();
+    enqueueWrite(
+      addBabyEvent({
         type,
-        startTime: Date.now(),
-      });
-      setNowMs(Date.now());
-      const toastMap: Record<InstantCareType, string> = {
-        diaper_wet: 'Записано: Мокрий підгузок',
-        diaper_dirty: 'Записано: Брудний підгузок',
-        spit_up: 'Записано: Зригування',
-        bath: 'Записано: Купання',
-      };
-      showToast(toastMap[type]);
-    } catch (err) {
-      console.error('Care write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-    } finally {
-      setIsSaving(false);
-    }
+        startTime: now,
+      }),
+      'Care write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    const toastMap: Record<InstantCareType, string> = {
+      diaper_wet: 'Записано: Мокрий підгузок',
+      diaper_dirty: 'Записано: Брудний підгузок',
+      spit_up: 'Записано: Зригування',
+      bath: 'Записано: Купання',
+    };
+    showToast(toastMap[type]);
   };
 
   const handleSaveVitamins = async (details?: string): Promise<boolean> => {
-    if (isSaving) return false;
-    setIsSaving(true);
-    try {
-      const trimmed = details?.trim();
-      await addBabyEvent({
+    const now = Date.now();
+    const trimmed = details?.trim();
+    enqueueWrite(
+      addBabyEvent({
         type: 'vitamin_d',
-        startTime: Date.now(),
+        startTime: now,
         ...(trimmed ? { noteText: trimmed } : {}),
-      });
-      setNowMs(Date.now());
-      showToast(trimmed ? `Вітаміни: ${trimmed}` : 'Записано: Вітаміни');
-      return true;
-    } catch (err) {
-      console.error('Vitamins write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
+      }),
+      'Vitamins write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(trimmed ? `Вітаміни: ${trimmed}` : 'Записано: Вітаміни');
+    return true;
   };
 
   const handleSaveMedicine = async (details?: string): Promise<boolean> => {
-    if (isSaving) return false;
-    setIsSaving(true);
-    try {
-      const trimmed = details?.trim();
-      await addBabyEvent({
+    const now = Date.now();
+    const trimmed = details?.trim();
+    enqueueWrite(
+      addBabyEvent({
         type: 'medicine',
-        startTime: Date.now(),
+        startTime: now,
         ...(trimmed ? { noteText: trimmed } : {}),
-      });
-      setNowMs(Date.now());
-      showToast(trimmed ? `Ліки: ${trimmed}` : 'Записано: Ліки');
-      return true;
-    } catch (err) {
-      console.error('Medicine write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
+      }),
+      'Medicine write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(trimmed ? `Ліки: ${trimmed}` : 'Записано: Ліки');
+    return true;
   };
 
   const handleSaveTemperature = async (temperatureC?: number): Promise<boolean> => {
-    if (isSaving) return false;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
+    const now = Date.now();
+    enqueueWrite(
+      addBabyEvent({
         type: 'temperature',
-        startTime: Date.now(),
+        startTime: now,
         ...(typeof temperatureC === 'number' ? { temperatureC } : {}),
-      });
-      setNowMs(Date.now());
-      showToast(
-        typeof temperatureC === 'number'
-          ? `Записано: Температура ${temperatureC.toFixed(1)} °C`
-          : 'Записано: Температура'
-      );
-      return true;
-    } catch (err) {
-      console.error('Temperature write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
+      }),
+      'Temperature write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast(
+      typeof temperatureC === 'number'
+        ? `Записано: Температура ${temperatureC.toFixed(1)} °C`
+        : 'Записано: Температура'
+    );
+    return true;
   };
 
   const handleSaveNote = async (noteText: string): Promise<boolean> => {
-    if (isSaving) return false;
-    setIsSaving(true);
-    try {
-      await addBabyEvent({
+    const now = Date.now();
+    enqueueWrite(
+      addBabyEvent({
         type: 'note',
-        startTime: Date.now(),
+        startTime: now,
         noteText,
-      });
-      setNowMs(Date.now());
-      showToast('Нотатку збережено');
-      return true;
-    } catch (err) {
-      console.error('Note write error:', err);
-      setSyncStatus('error');
-      showToast('Помилка збереження');
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
+      }),
+      'Note write error',
+      'Помилка збереження'
+    );
+    setNowMs(now);
+    showToast('Нотатку збережено');
+    return true;
   };
 
-  const handleSaveWakeWindow = async (minutes: number) => {
+  const handleSaveWakeWindow = (minutes: number) => {
     setWakeWindowMinutes(minutes);
     try {
       localStorage.setItem(WAKE_WINDOW_STORAGE_KEY, String(minutes));
@@ -432,15 +475,10 @@ export default function App() {
     }
     setIsSettingsOpen(false);
     showToast(`Норма вікна неспання: ${minutes} хв`);
-
-    try {
-      await saveWakeWindowMinutes(minutes);
-    } catch (err) {
-      console.error('Settings sync error:', err);
-    }
+    enqueueWrite(saveWakeWindowMinutes(minutes), 'Settings sync error');
   };
 
-  const handleSaveEdit = async (
+  const handleSaveEdit = (
     id: string,
     updates: Partial<
       Pick<
@@ -449,47 +487,107 @@ export default function App() {
       >
     >
   ) => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await updateBabyEvent(id, updates);
-      setEditingEvent(null);
-      showToast('Запис оновлено');
-    } catch (err) {
-      console.error('Update error:', err);
-      setSyncStatus('error');
-      showToast('Помилка оновлення');
-    } finally {
-      setIsSaving(false);
+    const target = editingEvent;
+    setEditingEvent(null);
+    const enrichedUpdates: Partial<
+      Pick<
+        BabyEvent,
+        | 'startTime'
+        | 'endTime'
+        | 'durationSeconds'
+        | 'amountMl'
+        | 'unit'
+        | 'temperatureC'
+        | 'noteText'
+      >
+    > = { ...updates };
+
+    if (
+      target &&
+      (target.type === 'feed_left' || target.type === 'feed_right') &&
+      typeof updates.startTime === 'number' &&
+      typeof updates.endTime === 'number'
+    ) {
+      enrichedUpdates.durationSeconds = Math.max(
+        1,
+        Math.round((updates.endTime - updates.startTime) / 1000)
+      );
     }
+
+    enqueueWrite(
+      updateBabyEvent(id, enrichedUpdates),
+      'Update error',
+      'Помилка оновлення'
+    );
+    showToast('Запис оновлено');
   };
 
-  const handleConfirmDelete = async (id: string) => {
-    if (isSaving) return;
-    setIsSaving(true);
-    try {
-      await deleteBabyEvent(id);
-      setDeletingEvent(null);
-      showToast('Запис видалено');
-    } catch (err) {
-      console.error('Delete error:', err);
-      setSyncStatus('error');
-      showToast('Помилка видалення');
-    } finally {
-      setIsSaving(false);
-    }
+  const handleConfirmDelete = (id: string) => {
+    setDeletingEvent(null);
+    enqueueWrite(deleteBabyEvent(id), 'Delete error', 'Помилка видалення');
+    showToast('Запис видалено');
   };
+
+  const handleAddGrowth = useCallback(
+    (record: {
+      startTime: number;
+      weightGrams?: number;
+      heightCm?: number;
+      headCm?: number;
+    }) => {
+      enqueueWrite(
+        addGrowthRecord(record),
+        'Growth write error',
+        'Помилка збереження заміру'
+      );
+      showToast('Замір збережено');
+    },
+    [enqueueWrite, showToast]
+  );
+
+  const handleDeleteGrowth = useCallback(
+    (id: string) => {
+      enqueueWrite(
+        deleteBabyEvent(id),
+        'Growth delete error',
+        'Помилка видалення заміру'
+      );
+      showToast('Замір видалено');
+    },
+    [enqueueWrite, showToast]
+  );
 
   const handleCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
   const handleCloseBottle = useCallback(() => setIsBottleOpen(false), []);
   const handleCloseEdit = useCallback(() => setEditingEvent(null), []);
   const handleCloseDelete = useCallback(() => setDeletingEvent(null), []);
+  const handleCloseReport = useCallback(() => setIsReportOpen(false), []);
+
+  const handleOpenPediatricianReport = useCallback(() => {
+    setIsSettingsOpen(false);
+    setIsReportOpen(true);
+  }, []);
+
+  const handleDownloadJsonBackup = useCallback(() => {
+    const { exportedAt } = downloadJsonBackup(
+      events,
+      wakeWindowMinutes,
+      growthRecords
+    );
+    setLastBackupAt(exportedAt);
+    const totalCount = events.length + growthRecords.length;
+    const word = pluralizeUk(totalCount, 'запис', 'записи', 'записів');
+    showToast(`Бекап збережено (${totalCount} ${word})`);
+  }, [events, wakeWindowMinutes, growthRecords, showToast]);
+
+  // Offline-first writes never block UI controls waiting for network ACK
+  const isSaving = false;
 
   return (
-    <div className="min-h-dvh bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <>
+      <div className="no-print min-h-dvh bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
-        isOnline={isOnline}
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -521,6 +619,7 @@ export default function App() {
               nowMs={nowMs}
               isSaving={isSaving}
               onStartBreastTimer={handleStartBreastTimer}
+              onSwitchBreastSide={handleSwitchBreastSide}
               onLogBreastInstant={handleLogBreastInstant}
               onFinishFeeding={handleFinishFeeding}
               onOpenBottle={() => setIsBottleOpen(true)}
@@ -544,7 +643,16 @@ export default function App() {
             />
           </>
         ) : (
-          <StatsView events={events} nowMs={nowMs} />
+          <StatsView
+            events={events}
+            growthRecords={growthRecords}
+            nowMs={nowMs}
+            onEdit={(ev) => setEditingEvent(ev)}
+            onDelete={(ev) => setDeletingEvent(ev)}
+            onAddGrowth={handleAddGrowth}
+            onDeleteGrowth={handleDeleteGrowth}
+            onNotify={showToast}
+          />
         )}
       </main>
 
@@ -560,9 +668,13 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         wakeWindowMinutes={wakeWindowMinutes}
+        totalEventsCount={events.length + growthRecords.length}
+        lastBackupAt={lastBackupAt}
         isSaving={isSaving}
         onClose={handleCloseSettings}
         onSave={handleSaveWakeWindow}
+        onOpenPediatricianReport={handleOpenPediatricianReport}
+        onDownloadJsonBackup={handleDownloadJsonBackup}
       />
 
       <BottleModal
@@ -597,5 +709,13 @@ export default function App() {
         </div>
       )}
     </div>
+
+    <PediatricianReportModal
+      isOpen={isReportOpen}
+      events={events}
+      growthRecords={growthRecords}
+      onClose={handleCloseReport}
+    />
+    </>
   );
 }

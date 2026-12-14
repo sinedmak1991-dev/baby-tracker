@@ -10,6 +10,8 @@ export interface DailySummary {
   wakeWindowCount: number;
   feedCount: number;
   breastFeedCount: number;
+  totalBreastDurationMs: number;
+  timedBreastFeedCount: number;
   bottleFeedCount: number;
   totalBottleMl: number;
   totalBottleG: number;
@@ -148,9 +150,12 @@ export function calculateDailySummary(
     .sort((a, b) => a.startTime - b.startTime);
 
   let breastFeedCount = 0;
+  let totalBreastDurationMs = 0;
+  let timedBreastFeedCount = 0;
   let bottleFeedCount = 0;
   let totalBottleMl = 0;
   let totalBottleG = 0;
+  const effectiveEnd = Math.min(dayEnd, nowMs);
 
   for (const feed of dayFeedings) {
     if (feed.type === 'feed_bottle') {
@@ -164,6 +169,22 @@ export function calculateDailySummary(
       }
     } else {
       breastFeedCount += 1;
+      if (feed.endTime === null) {
+        const dur = Math.max(0, effectiveEnd - feed.startTime);
+        if (dur > 0) {
+          totalBreastDurationMs += dur;
+          timedBreastFeedCount += 1;
+        }
+      } else if (typeof feed.endTime === 'number') {
+        const dur = Math.max(0, feed.endTime - feed.startTime);
+        if (dur > 0) {
+          totalBreastDurationMs += dur;
+          timedBreastFeedCount += 1;
+        }
+      } else if (typeof feed.durationSeconds === 'number' && feed.durationSeconds > 0) {
+        totalBreastDurationMs += feed.durationSeconds * 1000;
+        timedBreastFeedCount += 1;
+      }
     }
   }
 
@@ -195,6 +216,8 @@ export function calculateDailySummary(
     wakeWindowCount: wakeWindows.length,
     feedCount: dayFeedings.length,
     breastFeedCount,
+    totalBreastDurationMs,
+    timedBreastFeedCount,
     bottleFeedCount,
     totalBottleMl,
     totalBottleG,
