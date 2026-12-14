@@ -23,10 +23,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Основна навігація"
-      className="fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-[#0f172a] border-t border-slate-200 dark:border-slate-800"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed bottom-0 left-0 right-0 z-40 w-full bg-white dark:bg-[#0f172a] border-t border-slate-200 dark:border-slate-800 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
     >
-      <div className="mx-auto max-w-[480px] px-4 h-14 grid grid-cols-2 gap-2 items-center">
+      <div className="mx-auto max-w-[480px] px-4 grid grid-cols-2 gap-2 items-center">
         <button
           type="button"
           onClick={() => handleSelect('tracker')}

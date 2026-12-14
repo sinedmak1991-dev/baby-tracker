@@ -588,7 +588,7 @@ export default function App() {
 
   return (
     <>
-      <div className="no-print min-h-dvh bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      <div className="no-print min-h-[100dvh] flex flex-col bg-[#f4f6fa] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Header
         syncStatus={syncStatus}
         isDark={isDark}
@@ -596,7 +596,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      <main className="mx-auto max-w-[480px] px-4 pt-4 pb-28 space-y-4">
+      <main className="flex-1 w-full mx-auto max-w-[480px] px-4 pt-4 pb-28 space-y-4">
         {activeTab === 'tracker' ? (
           <>
             <StatsStrip
