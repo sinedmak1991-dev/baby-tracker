@@ -5,6 +5,8 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   persistentSingleTabManager,
+  enableNetwork,
+  disableNetwork,
   collection,
   query,
   where,
@@ -41,6 +43,7 @@ function createFirestore(): Firestore {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
+      experimentalForceLongPolling: true,
     });
   } catch {
     try {
@@ -48,6 +51,7 @@ function createFirestore(): Firestore {
         localCache: persistentLocalCache({
           tabManager: persistentSingleTabManager({ forceOwnership: true }),
         }),
+        experimentalForceLongPolling: true,
       });
     } catch {
       return getFirestore(app);
@@ -56,6 +60,20 @@ function createFirestore(): Firestore {
 }
 
 const db: Firestore = createFirestore();
+
+// Keep Firestore network transport aligned with browser online/offline state
+// so offline sessions immediately use local IndexedDB cache without 10s backend timeouts.
+if (typeof window !== 'undefined' && typeof navigator !== 'undefined') {
+  if (!navigator.onLine) {
+    void disableNetwork(db).catch(() => {});
+  }
+  window.addEventListener('offline', () => {
+    void disableNetwork(db).catch(() => {});
+  });
+  window.addEventListener('online', () => {
+    void enableNetwork(db).catch(() => {});
+  });
+}
 
 const VALID_TYPES = new Set<EventType>([
   'sleep',
