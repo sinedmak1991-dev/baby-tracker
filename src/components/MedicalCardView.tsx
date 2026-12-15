@@ -223,7 +223,7 @@ export const MedicalCardView: React.FC<MedicalCardViewProps> = ({
           </span>
           <div className="min-w-0">
             <span className="block text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight truncate">
-              + Візит / План
+              + Візит
             </span>
             <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
               Лікар, щеплення
